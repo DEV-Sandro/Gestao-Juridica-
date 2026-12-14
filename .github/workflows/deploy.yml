@@ -1,0 +1,103 @@
+name: Deploy
+
+# TESTE: publica sozinho a cada push na branch main (se a variavel de repositorio
+#        DEPLOY_TESTE_AUTOMATICO for "true") ou quando voce rodar manualmente.
+# PRODUCAO: SO manual (Actions > Deploy > Run workflow > ambiente = producao) e
+#           pausa esperando a aprovacao configurada no Environment "producao".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Onde publicar
+        type: choice
+        options: [teste, producao]
+        default: teste
+      publicar_regras:
+        description: Publicar tambem as regras do Firestore e do Storage
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-${{ github.event.inputs.ambiente || 'teste' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  testes:
+    # Em push so roda se o deploy automatico de teste estiver ligado.
+    if: github.event_name == 'workflow_dispatch' || vars.DEPLOY_TESTE_AUTOMATICO == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: testes
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.ambiente || 'teste' }}
+    env:
+      AMBIENTE: ${{ github.event.inputs.ambiente || 'teste' }}
+      PROJETO: ${{ vars.GCP_PROJECT_ID }}
+      REGIAO: ${{ vars.GCP_REGION || 'southamerica-east1' }}
+      SERVICO: ${{ vars.CLOUD_RUN_SERVICE || 'gestao-juridica-api' }}
+    steps:
+      - name: Trava de seguranca
+        run: |
+          if [ -z "$PROJETO" ]; then echo "Defina a variavel GCP_PROJECT_ID no Environment '$AMBIENTE'."; exit 1; fi
+          if [ "$AMBIENTE" = "producao" ] && [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "Producao so publica a partir da branch main."; exit 1
+          fi
+          echo "Publicando em: $AMBIENTE (projeto $PROJETO)"
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+
+      - name: Build do front
+        working-directory: front
+        run: |
+          npm ci
+          CONFIG=production
+          if [ "$AMBIENTE" = "teste" ]; then CONFIG=teste; fi
+          npx ng build --configuration "$CONFIG"
+
+      - name: Login no Google Cloud (sem chave, via Workload Identity)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Publicar a API no Cloud Run
+        run: |
+          # --update-* preserva as demais variaveis e segredos ja configurados no servico.
+          ENVS="^@^FIREBASE_PROJECT_ID=${PROJETO}@FIREBASE_STORAGE_BUCKET=${PROJETO}.firebasestorage.app@CORS_ORIGINS=${{ vars.CORS_ORIGINS }}"
+          if [ -n "${{ vars.CLOUD_RUN_EXTRA_ENV }}" ]; then ENVS="${ENVS}@${{ vars.CLOUD_RUN_EXTRA_ENV }}"; fi
+          ARGS=(--source backend --project "$PROJETO" --region "$REGIAO" --allow-unauthenticated --update-env-vars "$ENVS")
+          if [ -n "${{ vars.CLOUD_RUN_SECRETS }}" ]; then ARGS+=(--update-secrets "${{ vars.CLOUD_RUN_SECRETS }}"); fi
+          gcloud run deploy "$SERVICO" "${ARGS[@]}" --quiet
+
+      - name: Publicar regras (Firestore e Storage)
+        if: github.event.inputs.publicar_regras == 'true'
+        run: npx --yes firebase-tools@13 deploy --only firestore:rules,storage --project "$PROJETO" --non-interactive
+
+      - name: Publicar o front no Firebase Hosting
+        run: npx --yes firebase-tools@13 deploy --only hosting --project "$PROJETO" --non-interactive
+
+      - name: Conferir se a API respondeu
+        run: |
+          URL="https://${PROJETO}.web.app/api/planos"
+          for i in 1 2 3 4 5; do
+            CODIGO=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
+            echo "Tentativa $i: HTTP $CODIGO"
+            [ "$CODIGO" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "A API nao respondeu 200 em $URL"; exit 1

@@ -1,15 +1,12 @@
 <div class="policy-shell">
-  <header class="policy-header">
-    <a routerLink="/" class="brand" aria-label="JustaPro, página inicial"><img src="assets/justapro-mark.svg" alt="" width="33" height="38" /><strong>JustaPro</strong></a>
-    <button type="button" class="back-link" (click)="voltar()">← Voltar à página anterior</button>
-  </header>
+  <app-cabecalho-site></app-cabecalho-site>
 
   <main class="policy-layout">
     <div class="policy-intro">
       <span class="eyebrow">Transparência e dados pessoais</span>
       <h1>Política de Privacidade</h1>
       <p>Como os dados são utilizados no sistema de gestão jurídica JustaPro.</p>
-      <span class="version">Minuta para revisão · 21/10/2026</span>
+      <span class="version">Minuta para revisão · 30/11/2026</span>
       <a class="download-link" href="/assets/politica-de-privacidade.pdf" download>Baixar política em PDF</a>
     </div>
 
@@ -46,7 +43,7 @@
 
       <section>
         <h2>4. Compartilhamento e fornecedores</h2>
-        <p>O sistema usa serviços do Firebase/Google para autenticação, armazenamento e hospedagem de dados, conforme a configuração do projeto. O acesso aos registros jurídicos é destinado aos usuários autorizados do escritório. O CEP digitado no cadastro é enviado ao ViaCEP somente para consultar logradouro, bairro, cidade e UF; CPF, CNPJ e demais dados do cliente não são enviados nessa consulta. Quando o usuário escolhe “Buscar dados do CNPJ”, o CNPJ informado é enviado à BrasilAPI para obter razão social e endereço. A consulta é opcional; os dados podem ser preenchidos manualmente. Informações de sócios e outros campos retornados pela BrasilAPI não são incorporados ao cadastro. Na calculadora de prazo, o ano da data informada e os dois anos seguintes são usados para consultar o calendário de feriados pela BrasilAPI; nomes de clientes e dados do processo não integram essa requisição.</p>
+        <p>O sistema usa estes fornecedores (suboperadores): Firebase/Google (autenticação, banco de dados, arquivos, hospedagem e execução da API, em data centers no Brasil quando disponível), Asaas (cobrança das assinaturas, que recebe nome, e-mail, CPF/CNPJ, telefone e CEP do responsável pelo escritório e, quando o responsável escolhe pagar com cartão, os dados do cartão; o JustaPro não grava número, validade nem código de segurança do cartão, e guarda apenas a bandeira e os quatro últimos dígitos para identificar o cartão cadastrado) e Resend (envio de e-mails de convite, redefinição de senha e avisos, que recebe o e-mail e o nome do destinatário). Dados de clientes e processos do escritório não são enviados à Asaas nem ao Resend. O acesso aos registros jurídicos é destinado aos usuários autorizados do escritório. O CEP digitado no cadastro é enviado ao ViaCEP somente para consultar logradouro, bairro, cidade e UF; CPF, CNPJ e demais dados do cliente não são enviados nessa consulta. Quando o usuário escolhe “Buscar dados do CNPJ”, o CNPJ informado é enviado à BrasilAPI para obter razão social e endereço. A consulta é opcional; os dados podem ser preenchidos manualmente. Informações de sócios e outros campos retornados pela BrasilAPI não são incorporados ao cadastro. Na calculadora de prazo, o ano da data informada e os dois anos seguintes são usados para consultar o calendário de feriados pela BrasilAPI; nomes de clientes e dados do processo não integram essa requisição.</p>
         <p>Dados também poderão ser compartilhados quando necessários para cumprir uma obrigação legal, atender uma ordem válida ou executar uma funcionalidade solicitada pelo usuário, observadas as responsabilidades contratuais aplicáveis.</p>
       </section>
 

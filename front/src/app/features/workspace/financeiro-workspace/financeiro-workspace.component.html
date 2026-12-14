@@ -1,7 +1,7 @@
 <section class="financeiro-page">
-  <header class="fin-hero card-glass">
-    <div><span class="eyebrow">Gestão financeira</span><h2 class="font-heading">Receitas, custos e horas em um só lugar</h2><p>Confira o resultado real, acompanhe vencimentos e descubra quais processos consomem mais tempo.</p></div>
-    <label class="periodo-field">Mês de análise <input type="month" [(ngModel)]="periodo" aria-label="Mês de análise" /></label>
+  <header class="ws-head">
+    <div><h2 class="font-heading">Financeiro</h2><p>Receitas, custos e horas em um só lugar. Escolha o mês para ver o resultado.</p></div>
+    <label class="periodo-field ws-field">Mês de análise <input type="month" [(ngModel)]="periodo" (ngModelChange)="aoMudarPeriodo()" aria-label="Mês de análise" /></label>
   </header>
 
   <div class="resumo-grid">
@@ -39,7 +39,91 @@
     </article>
   </div>
 
-  <article class="card-glass form-card">
+  <article class="card-glass renta-card" data-ancora="rentabilidade">
+    <div class="panel-header">
+      <div><span class="eyebrow">Rentabilidade</span><h3 class="font-heading">Quanto cada processo e cliente realmente rende</h3></div>
+      <div class="header-actions">
+        <label class="field filter-field">Período <select [(ngModel)]="janelaRentabilidade" (ngModelChange)="carregarRentabilidade()"><option value="MES">Mês de análise</option><option value="90D">Últimos 90 dias</option><option value="TUDO">Todo o histórico</option></select></label>
+        <label class="field filter-field">Meta R$/hora <input type="number" min="0" step="10" [(ngModel)]="metaHora" (change)="alterarMetaHora()" placeholder="Opcional" /></label>
+      </div>
+    </div>
+    <p class="chart-note">Compara o que entrou (honorários pagos) com o que saiu (despesas e custo das horas). Sem horas registradas, o sistema avisa em vez de inventar um valor por hora.</p>
+
+    <div class="loading" *ngIf="carregandoRentabilidade && !rentabilidade">Calculando rentabilidade...</div>
+    <div class="empty-state" *ngIf="erroRentabilidade">Não foi possível calcular agora. <button type="button" class="link-btn" (click)="carregarRentabilidade()">Tentar de novo</button></div>
+
+    <ng-container *ngIf="rentabilidade as r">
+      <div class="renta-totais">
+        <div><span>Honorários recebidos</span><strong class="valor-positivo">{{ formatarMoeda(r.totais.honorariosRecebidos) }}</strong></div>
+        <div><span>Custos (despesas + horas)</span><strong>{{ formatarMoeda(r.totais.despesasPagas + r.totais.custoHoras) }}</strong></div>
+        <div><span>Margem do período</span><strong [class.valor-negativo]="r.totais.margem < 0" [class.valor-positivo]="r.totais.margem >= 0">{{ formatarMoeda(r.totais.margem) }}</strong></div>
+        <div><span>Valor realizado por hora</span><strong>{{ moedaOuTraco(r.totais.valorRealizadoHora) }}</strong><small>{{ formatarHoras(r.totais.horas) }} registradas</small></div>
+      </div>
+
+      <div class="renta-alertas" *ngIf="r.atencao.processos || r.semHoras.processos || r.horasSuspeitas.length" role="status">
+        <span *ngIf="r.atencao.processos"><mat-icon>trending_down</mat-icon>{{ r.atencao.processos }} processo(s) pedem atenção</span>
+        <span *ngIf="r.semHoras.processos"><mat-icon>schedule</mat-icon>{{ r.semHoras.processos }} com honorários e sem horas registradas</span>
+        <span *ngIf="r.horasSuspeitas.length"><mat-icon>rule</mat-icon>{{ r.horasSuspeitas.length }} registro(s) de horas para conferir</span>
+      </div>
+
+      <div class="renta-abas" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="visaoRentabilidade === 'PROCESSOS'" [class.ativa]="visaoRentabilidade === 'PROCESSOS'" (click)="visaoRentabilidade = 'PROCESSOS'">Por processo</button>
+        <button type="button" role="tab" [attr.aria-selected]="visaoRentabilidade === 'CLIENTES'" [class.ativa]="visaoRentabilidade === 'CLIENTES'" (click)="visaoRentabilidade = 'CLIENTES'">Por cliente</button>
+      </div>
+
+      <div class="empty-state" *ngIf="linhasRentabilidade.length === 0">Ainda não há honorários, despesas ou horas vinculados a {{ visaoRentabilidade === 'PROCESSOS' ? 'processos' : 'clientes' }} neste período.</div>
+      <div class="table-scroll" *ngIf="linhasRentabilidade.length">
+        <table class="fin-table renta-table">
+          <thead><tr><th>{{ visaoRentabilidade === 'PROCESSOS' ? 'Processo' : 'Cliente' }}</th><th class="align-right">Recebido</th><th class="align-right">A receber</th><th class="align-right">Custos</th><th class="align-right">Horas</th><th class="align-right">R$/h realizado</th><th class="align-right">Margem</th><th>Situação</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let linha of linhasRentabilidade">
+              <td><strong>{{ nomeLinha(linha) }}</strong><small *ngIf="visaoRentabilidade === 'PROCESSOS' && linha.clienteNome">{{ linha.clienteNome }}</small></td>
+              <td class="align-right">{{ formatarMoeda(linha.honorariosRecebidos) }}</td>
+              <td class="align-right">{{ formatarMoeda(linha.honorariosAReceber) }}</td>
+              <td class="align-right">{{ formatarMoeda(linha.despesasPagas + linha.custoHoras) }}</td>
+              <td class="align-right">{{ linha.horas ? formatarHoras(linha.horas) : '—' }}</td>
+              <td class="align-right">{{ moedaOuTraco(linha.valorRealizadoHora) }}</td>
+              <td class="align-right"><strong [class.valor-negativo]="linha.margem < 0">{{ formatarMoeda(linha.margem) }}</strong><small *ngIf="linha.margemPercentual !== null">{{ linha.margemPercentual | number:'1.0-0' }}%</small></td>
+              <td><span class="status-chip renta-chip" [ngClass]="classeSituacao(linha.situacao)" [attr.title]="linha.motivo">{{ rotuloSituacao(linha.situacao) }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="chart-note" *ngIf="r.semVinculo.honorariosRecebidos || r.semVinculo.despesasPagas">Há {{ formatarMoeda(r.semVinculo.honorariosRecebidos) }} em honorários e {{ formatarMoeda(r.semVinculo.despesasPagas) }} em despesas sem processo vinculado. Eles entram no total, mas não aparecem nas linhas acima.</p>
+
+      <details class="renta-suspeitas" *ngIf="r.horasSuspeitas.length">
+        <summary>Horas para conferir ({{ r.horasSuspeitas.length }})</summary>
+        <ul>
+          <li *ngFor="let hora of r.horasSuspeitas"><strong>{{ hora.descricao || 'Sem descrição' }}</strong> · {{ hora.processoTitulo }} · {{ hora.data | date:'dd/MM/yyyy' }} · {{ formatarHoras(hora.minutos / 60) }}<small>{{ hora.motivo }}</small></li>
+        </ul>
+      </details>
+    </ng-container>
+  </article>
+
+  <article class="card-glass cronometro-card" data-ancora="cronometro">
+    <div class="panel-header"><div><span class="eyebrow">Cronômetro</span><h3 class="font-heading">Medir o tempo enquanto trabalha</h3></div></div>
+    <p class="form-help">Inicie, pause e finalize. O tempo vai para o formulário abaixo para você ajustar e confirmar antes de gravar. Ele continua contando mesmo se você trocar de tela.</p>
+    <div class="cronometro-corpo">
+      <label class="field cronometro-processo">Processo
+        <select [(ngModel)]="cronometroProcessoId" [disabled]="!!cronometro">
+          <option value="">Selecione um processo</option>
+          <option *ngFor="let processo of processos" [value]="processo.id">{{ processo.titulo }} · {{ processo.clienteNome || 'Sem cliente' }}</option>
+        </select>
+      </label>
+      <div class="cronometro-relogio" [class.rodando]="cronometroRodando" role="timer" aria-live="off">
+        <strong>{{ cronometroTexto }}</strong>
+        <small *ngIf="cronometro">{{ cronometroRodando ? 'Contando em' : 'Pausado em' }} {{ cronometroProcessoTitulo }}</small>
+      </div>
+      <div class="cronometro-botoes">
+        <button type="button" mat-flat-button class="btn-premium" *ngIf="!cronometroRodando" (click)="iniciarCronometro()"><mat-icon>play_arrow</mat-icon>{{ cronometro ? 'Retomar' : 'Iniciar' }}</button>
+        <button type="button" mat-stroked-button *ngIf="cronometroRodando" (click)="pausarCronometro()"><mat-icon>pause</mat-icon>Pausar</button>
+        <button type="button" mat-stroked-button *ngIf="cronometro" (click)="finalizarCronometro()"><mat-icon>stop</mat-icon>Finalizar e revisar</button>
+        <button type="button" mat-button *ngIf="cronometro" (click)="descartarCronometro()"><mat-icon>delete_outline</mat-icon>Descartar</button>
+      </div>
+    </div>
+  </article>
+
+  <article class="card-glass form-card" data-ancora="controle-horas">
     <div class="panel-header"><div><span class="eyebrow">Controle de tempo</span><h3 class="font-heading">Registrar horas de trabalho</h3></div></div>
     <p class="form-help">Vincule a atividade a um processo. O valor/hora mostra o potencial faturável; o custo/hora entra no resultado estimado.</p>
     <div class="native-form-grid">
@@ -54,7 +138,7 @@
     <div class="hours-list" *ngIf="apontamentos.length"><div class="hour-row" *ngFor="let item of apontamentos | slice:0:8"><div><strong>{{ item.descricao }}</strong><small>{{ item.processoTitulo }} · {{ item.data | date:'dd/MM/yyyy' }} · {{ item.advogadoNome }}</small></div><span>{{ formatarHoras(item.minutos / 60) }}</span><button mat-icon-button type="button" (click)="excluirHoras(item)" aria-label="Remover registro de horas"><mat-icon>delete_outline</mat-icon></button></div></div>
   </article>
 
-  <article class="card-glass lista-card">
+  <article class="card-glass lista-card" data-ancora="lancamentos">
     <div class="panel-header"><div><span class="eyebrow">Contas e honorários</span><h3 class="font-heading">Lançamentos</h3></div><div class="header-actions"><label class="field filter-field">Status <select [(ngModel)]="filtroStatus"><option value="Todos">Todos</option><option value="PENDENTE">Pendentes</option><option value="ATRASADO">Atrasados</option><option value="PAGO">Pagos</option></select></label><button mat-flat-button class="btn-premium" type="button" (click)="alternarFormulario()"><mat-icon>{{ mostrarFormulario ? 'close' : 'add' }}</mat-icon>{{ mostrarFormulario ? 'Fechar' : 'Novo lançamento' }}</button></div></div>
     <div class="launch-form" *ngIf="mostrarFormulario">
       <p class="form-help">Preencha o valor total. Ao parcelar, o sistema cria vencimentos mensais.</p>
@@ -76,6 +160,6 @@
       <div class="payment-actions"><button type="button" mat-stroked-button (click)="lancamentoEmBaixa = null" [disabled]="salvandoBaixa">Cancelar</button><button type="button" mat-flat-button class="btn-premium" (click)="confirmarBaixa()" [disabled]="salvandoBaixa || !dataBaixa">{{ salvandoBaixa ? 'Registrando...' : 'Confirmar baixa' }}</button></div>
     </div>
     <div class="empty-state" *ngIf="!carregando && lancamentosFiltrados.length === 0">Nenhum lançamento encontrado. Use “Novo lançamento” para começar.</div>
-    <div class="table-scroll" *ngIf="!carregando && lancamentosFiltrados.length"><table class="fin-table"><thead><tr><th>Descrição</th><th>Tipo</th><th>Vencimento</th><th class="align-right">Valor</th><th>Status</th><th class="align-right">Ações</th></tr></thead><tbody><tr *ngFor="let item of lancamentosFiltrados"><td><strong>{{ item.descricao }}</strong><small>{{ item.clienteNome || item.processoTitulo || 'Sem processo vinculado' }}</small></td><td>{{ tipoLabel(item.tipo) }}</td><td>{{ item.vencimento | date:'dd/MM/yyyy' }}</td><td class="align-right">{{ formatarMoeda(item.valor) }}</td><td><span class="status-chip" [ngClass]="statusClasse(item.statusEfetivo)">{{ statusLabel(item.statusEfetivo) }}</span></td><td class="align-right acoes"><button mat-icon-button type="button" *ngIf="item.statusEfetivo !== 'PAGO'" (click)="darBaixa(item)" aria-label="Registrar pagamento"><mat-icon>check_circle</mat-icon></button><button mat-icon-button type="button" *ngIf="item.statusEfetivo === 'PAGO'" (click)="reabrir(item)" aria-label="Estornar pagamento"><mat-icon>undo</mat-icon></button><button mat-icon-button type="button" (click)="excluir(item)" aria-label="Remover lançamento"><mat-icon>delete_outline</mat-icon></button></td></tr></tbody></table></div>
+    <div class="table-scroll" *ngIf="!carregando && lancamentosFiltrados.length"><table class="fin-table"><thead><tr><th>Descrição</th><th>Tipo</th><th>Vencimento</th><th class="align-right">Valor</th><th>Status</th><th class="align-right">Ações</th></tr></thead><tbody><tr *ngFor="let item of lancamentosFiltrados"><td><strong>{{ item.descricao }}</strong><small>{{ item.clienteNome || item.processoTitulo || 'Sem processo vinculado' }}</small><span class="aviso-cliente" *ngIf="item.pagamentoInformadoEm && item.statusEfetivo !== 'PAGO'"><mat-icon>notifications_active</mat-icon> Cliente avisou que pagou em {{ item.pagamentoInformadoEm | date:'dd/MM' }}. Confira e dê baixa.</span></td><td>{{ tipoLabel(item.tipo) }}</td><td>{{ item.vencimento | date:'dd/MM/yyyy' }}</td><td class="align-right">{{ formatarMoeda(item.valor) }}</td><td><span class="status-chip" [ngClass]="statusClasse(item.statusEfetivo)">{{ statusLabel(item.statusEfetivo) }}</span></td><td class="align-right acoes"><button mat-icon-button type="button" *ngIf="item.statusEfetivo !== 'PAGO'" (click)="darBaixa(item)" aria-label="Registrar pagamento"><mat-icon>check_circle</mat-icon></button><button mat-icon-button type="button" *ngIf="item.statusEfetivo === 'PAGO'" (click)="reabrir(item)" aria-label="Estornar pagamento"><mat-icon>undo</mat-icon></button><button mat-icon-button type="button" (click)="excluir(item)" aria-label="Remover lançamento"><mat-icon>delete_outline</mat-icon></button></td></tr></tbody></table></div>
   </article>
 </section>

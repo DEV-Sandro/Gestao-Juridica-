@@ -54,6 +54,38 @@ Set-Location ..
 firebase deploy --only hosting --project advocacia-sistema-80239
 ```
 
+## Publicacao para teste (ordem importa)
+
+1. **Migracao dos dados antigos** (antes de publicar a API nova). Primeiro simule, depois aplique:
+
+```powershell
+Set-Location backend
+node scripts/migrar-escritorio-id.js            # dry-run, nao grava nada
+node scripts/migrar-escritorio-id.js --aplicar  # grava escritorioId e cria os docs em escritorios
+Set-Location ..
+```
+
+2. Regras e API (`firebase deploy --only firestore:rules,storage` e `gcloud run deploy ...` acima), acrescentando estas variaveis de ambiente (de preferencia via Secret Manager as chaves):
+
+| Variavel | Para que serve |
+| --- | --- |
+| `FRONTEND_URL` | URL publica (links dos e-mails e logos em `/assets/email-logo*.png`) |
+| `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO` | Envio de e-mails (dominio verificado no Resend) |
+| `ASAAS_API_KEY`, `ASAAS_BASE_URL`, `ASAAS_WEBHOOK_TOKEN` | Cobranca. Em teste use o sandbox da Asaas |
+| `PLATFORM_ADMIN_UIDS` | UID(s) do dono, que acessam `/plataforma` |
+| `TERMOS_VERSAO` | Versao dos termos gravada no aceite |
+| `ENABLE_DOCS` | `true` apenas para liberar o Swagger |
+
+3. Webhook da Asaas: cadastre `https://SEU-DOMINIO/api/webhooks/asaas` com o mesmo token de `ASAAS_WEBHOOK_TOKEN` (cabecalho `asaas-access-token`).
+4. Frontend (`npm run build` em `front` e `firebase deploy --only hosting`).
+5. Testes: `cd backend && npm test`.
+
+## Documentos
+
+- `docs/SEGURANCA-E-BACKUP.md`: backup, segredos, incidentes.
+- `docs/CONTRATO-SAAS-E-DPA-MINUTA.md`: minuta de contrato e DPA (revisar com advogado).
+- `docs/RISCOS-JURIDICOS-E-PUBLICACAO.md`: pendencias juridicas.
+
 ## Observacoes
 
 - Em producao, o frontend usa chamadas relativas para `/api`, entao o Firebase Hosting encaminha essas rotas para o Cloud Run.

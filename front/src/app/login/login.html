@@ -1,20 +1,30 @@
 <div class="login-wrapper fade-in">
+  <section class="login-hero" aria-hidden="true">
+    <div class="hero-brand"><img src="assets/justapro-mark.svg" alt="" /><strong>JustaPro</strong></div>
+    <h2>Seu escritório, organizado em um só lugar.</h2>
+    <ul>
+      <li><mat-icon>event_available</mat-icon> Prazos e audiências sempre à vista</li>
+      <li><mat-icon>account_balance_wallet</mat-icon> Honorários e parcelas sob controle</li>
+      <li><mat-icon>groups</mat-icon> Equipe e clientes no mesmo sistema, com acessos separados</li>
+    </ul>
+  </section>
+
   <div class="login-card card-glass">
     <div class="login-topline"><a routerLink="/" class="presentation-link"><mat-icon aria-hidden="true">arrow_back</mat-icon> Página inicial</a>
     <button class="login-theme" type="button" (click)="alternarTema()" [attr.aria-label]="temaAtual === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'">
       <mat-icon>{{ temaAtual === 'light' ? 'dark_mode' : 'light_mode' }}</mat-icon>
       {{ temaAtual === 'light' ? 'Modo escuro' : 'Modo claro' }}
     </button></div>
-    
+
     <div class="brand-header">
       <div class="logo-shield"><img src="assets/justapro-mark.svg" alt="Escudo e balança da JustaPro" /></div>
-      <h1 class="font-heading">JustaPro</h1>
-      <p>Seu escritório, organizado em um só lugar.</p>
+      <h1 class="font-heading">Entrar no JustaPro</h1>
+      <p>Use o e-mail e a senha da sua conta.</p>
     </div>
 
     <form (ngSubmit)="acessar()" class="login-form">
       <label class="login-field">
-        <span>E-mail profissional</span>
+        <span>E-mail</span>
         <span class="login-input">
           <mat-icon aria-hidden="true">mail</mat-icon>
           <input type="email" placeholder="voce@escritorio.com" [(ngModel)]="email" name="email" autocomplete="username" required />
@@ -32,16 +42,22 @@
         </span>
       </label>
 
+      @if (erroLogin) {
+        <p class="login-erro" role="alert"><mat-icon aria-hidden="true">error_outline</mat-icon> {{ erroLogin }}</p>
+      }
+
       <div class="form-options">
-        <a routerLink="/convite/aceitar" class="forgot-link">Finalizar convite</a>
+        <a routerLink="/esqueci-senha" [queryParams]="email ? { email: email } : null" class="forgot-link">Esqueci minha senha</a>
       </div>
 
       <button mat-flat-button class="btn-premium" type="submit" [disabled]="carregando">
-        {{ carregando ? 'Autenticando...' : 'Entrar no sistema' }}
+        {{ carregando ? 'Entrando...' : 'Entrar no sistema' }}
       </button>
     </form>
 
+    <p class="login-cadastro">Ainda não tem conta? <a routerLink="/contratar">Comece o teste grátis</a></p>
+    <p class="login-cadastro">Recebeu um convite por e-mail? Abra o link do e-mail para ativar o acesso.</p>
+
     <nav class="login-links" aria-label="Informações do site"><a routerLink="/ajuda" class="privacy-link">Ajuda</a><a routerLink="/politica-de-privacidade" class="privacy-link">Privacidade</a><a routerLink="/termos-de-servico" class="privacy-link">Termos</a></nav>
-    
   </div>
 </div>

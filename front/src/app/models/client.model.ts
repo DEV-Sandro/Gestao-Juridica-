@@ -15,6 +15,7 @@ export interface ClienteRecord {
   cep: string | null;
   observacoes: string | null;
   ativo: boolean;
+  portalAtivo?: boolean;
   criadoEm: string | null;
   atualizadoEm: string | null;
 }

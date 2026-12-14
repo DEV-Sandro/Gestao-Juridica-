@@ -41,14 +41,16 @@ function mockModule(relativePath, exports) {
 }
 
 mockModule('../src/repositories/cliente.repository', {
-  async listarTodos() { return [
+  async listarPorEscritorio(escritorioId) { return (await this.todos()).filter((c) => !c.escritorioId || c.escritorioId === escritorioId); },
+  async todos() { return [
     { id: 'cliente-a', nome: 'Cliente A', criadoPor: 'membro-a' },
     { id: 'cliente-b', nome: 'Cliente B', escritorioId: 'admin-b' },
     { id: 'sem-autor', nome: 'Sem autor' }
   ]; }
 });
 mockModule('../src/repositories/lancamento.repository', {
-  async buscar() { return [
+  async buscar({ escritorioId } = {}) { return (await this.todos()).filter((l) => !escritorioId || !l.escritorioId || l.escritorioId === escritorioId); },
+  async todos() { return [
     { id: 'receita-a', descricao: 'A', valor: 100, status: 'PENDENTE', criadoPor: 'admin-a' },
     { id: 'receita-b', descricao: 'B', valor: 200, status: 'PENDENTE', escritorioId: 'admin-b' },
     { id: 'receita-sem-autor', descricao: 'C', valor: 300, status: 'PENDENTE' }

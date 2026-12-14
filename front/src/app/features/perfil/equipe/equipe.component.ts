@@ -73,6 +73,12 @@ export class EquipeComponent implements OnInit, OnDestroy {
     });
   }
 
+  get vagasTexto(): string {
+    const conta = this.authService.currentUser?.conta;
+    if (!conta || conta.limiteUsuarios == null) return '';
+    return `${conta.vagasUsadas ?? 0} de ${conta.limiteUsuarios} vagas do plano usadas`;
+  }
+
   abrirConvite() {
     const ref = this.dialog.open(ConvidarMembroDialogComponent, {
       panelClass: 'jp-dialog-panel',
@@ -82,17 +88,22 @@ export class EquipeComponent implements OnInit, OnDestroy {
       if (!payload) return;
       this.authService.convidarMembro(payload).subscribe({
         next: async (resposta) => {
-          try {
-            await navigator.clipboard.writeText(resposta.acceptUrl);
-            this.snack.open('Convite criado e link copiado para a area de transferencia.', 'OK', {
+          if (resposta.emailEnviado) {
+            this.snack.open(`Convite enviado por e-mail para ${resposta.email}.`, 'OK', {
               duration: 4200,
               panelClass: ['snack-success']
             });
-          } catch {
-            this.snack.open('Convite criado com sucesso. Compartilhe o link gerado com o membro.', 'OK', {
-              duration: 4200,
-              panelClass: ['snack-success']
-            });
+          } else if (resposta.acceptUrl) {
+            // E-mail indisponível: o administrador entrega o link manualmente.
+            try {
+              await navigator.clipboard.writeText(resposta.acceptUrl);
+              this.snack.open('O e-mail não saiu, mas o link do convite foi copiado. Envie-o ao membro.', 'OK', {
+                duration: 6000,
+                panelClass: ['snack-success']
+              });
+            } catch {
+              window.prompt('O e-mail não saiu. Copie o link e envie ao membro:', resposta.acceptUrl);
+            }
           }
           this.carregar();
         },

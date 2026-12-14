@@ -287,3 +287,53 @@
     }
   }
 }
+
+.aviso-cliente { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  color: var(--status-urgent); background: color-mix(in srgb, var(--status-urgent) 16%, transparent);
+  mat-icon { font-size: 14px; width: 14px; height: 14px; } }
+
+/* ---------- Rentabilidade ---------- */
+.renta-card, .cronometro-card { scroll-margin-top: 90px; }
+.renta-totais { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 6px 0 14px;
+  > div { display: grid; gap: 4px; padding: 14px 16px; border-radius: 12px; background: var(--surface-soft); border: 1px solid var(--border-subtle); }
+  span { color: var(--text-muted); font-size: 13px; }
+  strong { font-size: 1.25rem; color: var(--text-main); }
+  small { color: var(--text-muted); font-size: 12px; }
+}
+.renta-alertas { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; color: var(--text-main);
+  background: color-mix(in srgb, var(--status-urgent) 10%, var(--bg-surface)); border: 1px solid color-mix(in srgb, var(--status-urgent) 28%, var(--border-subtle));
+  span { display: inline-flex; align-items: center; gap: 6px; }
+  mat-icon { width: 18px; height: 18px; font-size: 18px; color: var(--status-urgent); }
+}
+.renta-abas { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 12px; background: var(--surface-soft); border: 1px solid var(--border-subtle);
+  button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font-weight: 700; cursor: pointer; }
+  button.ativa { background: var(--bg-surface); color: var(--text-main); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+  button:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+}
+.renta-table td small { display: block; color: var(--text-muted); font-size: 12px; }
+.renta-chip { white-space: nowrap;
+  &.ok { color: var(--status-complete); background: color-mix(in srgb, var(--status-complete) 13%, var(--bg-surface)); }
+  &.aviso { color: var(--status-urgent); background: color-mix(in srgb, var(--status-urgent) 14%, var(--bg-surface)); }
+  &.perigo { color: var(--status-overdue); background: color-mix(in srgb, var(--status-overdue) 13%, var(--bg-surface)); }
+  &.neutro { color: var(--text-muted); background: var(--surface-strong); }
+}
+.renta-suspeitas { margin-top: 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--surface-soft);
+  summary { cursor: pointer; font-weight: 700; color: var(--text-main); }
+  ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; color: var(--text-muted); font-size: 13.5px; }
+  li small { display: block; color: var(--status-urgent); }
+}
+.link-btn { border: 0; background: none; padding: 0; color: var(--brand-primary); font-weight: 700; cursor: pointer; text-decoration: underline; }
+
+/* ---------- Cronômetro ---------- */
+.cronometro-corpo { display: grid; grid-template-columns: minmax(220px, 1.3fr) auto auto; align-items: end; gap: 16px; }
+.cronometro-relogio { display: grid; gap: 2px; padding: 8px 18px; border-radius: 12px; background: var(--surface-soft); border: 1px solid var(--border-subtle); min-width: 170px; text-align: center;
+  strong { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 1.9rem; letter-spacing: .04em; color: var(--text-main); font-variant-numeric: tabular-nums; }
+  small { color: var(--text-muted); font-size: 12px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &.rodando { border-color: var(--status-complete); strong { color: var(--status-complete); } }
+}
+.cronometro-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 900px) {
+  .cronometro-corpo { grid-template-columns: 1fr; }
+  .cronometro-relogio { width: 100%; }
+  .cronometro-botoes > * { flex: 1 1 140px; }
+}

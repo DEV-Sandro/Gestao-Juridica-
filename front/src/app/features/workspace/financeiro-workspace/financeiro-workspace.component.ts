@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,11 +8,22 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../../auth.service';
 import { ApontamentoHoras, LancamentoFinanceiro, LancamentoTipo, ResumoFinanceiro } from '../../../models/financeiro.model';
+import { LinhaRentabilidade, Rentabilidade, SituacaoRentabilidade } from '../../../models/assistente.model';
 import { ProcessoApiModel } from '../../../shared/processo-ui';
 import { hojeLocalIso } from '../../../shared/data-local';
+
+const CRONOMETRO_CHAVE = 'justapro.cronometro.v1';
+const META_HORA_CHAVE = 'justapro.rentabilidade.metaHora';
+
+interface EstadoCronometro {
+  processoId: string;
+  acumuladoMs: number;
+  retomadoEm: number | null;
+}
 
 @Component({
   selector: 'app-financeiro-workspace',
@@ -29,11 +40,13 @@ import { hojeLocalIso } from '../../../shared/data-local';
     MatSnackBarModule
   ],
   templateUrl: './financeiro-workspace.component.html',
-  styleUrls: ['./financeiro-workspace.component.scss']
+  styleUrls: ['../../../shared/workspace-comum.scss', './financeiro-workspace.component.scss']
 })
-export class FinanceiroWorkspaceComponent implements OnInit {
+export class FinanceiroWorkspaceComponent implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private snack = inject(MatSnackBar);
+  private route = inject(ActivatedRoute);
+  private host = inject(ElementRef<HTMLElement>);
 
   carregando = false;
   salvando = false;
@@ -65,10 +78,221 @@ export class FinanceiroWorkspaceComponent implements OnInit {
   salvandoHoras = false;
   periodo = hojeLocalIso().slice(0, 7);
 
+  // Rentabilidade
+  rentabilidade: Rentabilidade | null = null;
+  carregandoRentabilidade = false;
+  erroRentabilidade = false;
+  janelaRentabilidade: 'MES' | '90D' | 'TUDO' = 'MES';
+  visaoRentabilidade: 'PROCESSOS' | 'CLIENTES' = 'PROCESSOS';
+  metaHora: number | null = null;
+
+  // Cronômetro
+  cronometro: EstadoCronometro | null = null;
+  cronometroProcessoId = '';
+  cronometroMs = 0;
+  private cronometroTimer: ReturnType<typeof setInterval> | null = null;
+
   ngOnInit(): void {
     this.carregar();
     this.carregarProcessos();
     this.carregarHoras();
+    this.metaHora = this.lerNumeroSalvo(META_HORA_CHAVE);
+    this.restaurarCronometro();
+    this.route.queryParamMap.subscribe((params) => this.aplicarFoco(params.get('foco')));
+  }
+
+  ngOnDestroy(): void {
+    this.pararRelogio();
+  }
+
+  private aplicarFoco(foco: string | null): void {
+    if (!foco) return;
+    if (foco === 'ATRASADO' || foco === 'PENDENTE') this.filtroStatus = foco;
+    else if (foco === 'TODOS') this.filtroStatus = 'Todos';
+    const alvo = foco === 'RENTABILIDADE' ? 'rentabilidade' : foco === 'HORAS' ? 'controle-horas' : 'lancamentos';
+    setTimeout(() => this.host.nativeElement.querySelector(`[data-ancora="${alvo}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+  }
+
+  // ---------- Rentabilidade ----------
+  private lerNumeroSalvo(chave: string): number | null {
+    try {
+      const valor = Number(localStorage.getItem(chave));
+      return Number.isFinite(valor) && valor > 0 ? valor : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private intervaloRentabilidade(): { de: string | null; ate: string | null } {
+    if (this.janelaRentabilidade === 'TUDO') return { de: null, ate: null };
+    const hoje = hojeLocalIso();
+    if (this.janelaRentabilidade === '90D') {
+      const inicio = new Date(`${hoje}T12:00:00`);
+      inicio.setDate(inicio.getDate() - 90);
+      return { de: inicio.toISOString().slice(0, 10), ate: hoje };
+    }
+    const [ano, mes] = this.periodo.split('-').map(Number);
+    if (!ano || !mes) return { de: null, ate: null };
+    const ultimo = new Date(ano, mes, 0).getDate();
+    return { de: `${this.periodo}-01`, ate: `${this.periodo}-${String(ultimo).padStart(2, '0')}` };
+  }
+
+  carregarRentabilidade(): void {
+    this.carregandoRentabilidade = true;
+    this.erroRentabilidade = false;
+    this.authService.obterRentabilidade({ ...this.intervaloRentabilidade(), metaHora: this.metaHora }).subscribe({
+      next: (dados) => {
+        this.rentabilidade = dados;
+        this.carregandoRentabilidade = false;
+      },
+      error: () => {
+        this.carregandoRentabilidade = false;
+        this.erroRentabilidade = true;
+      }
+    });
+  }
+
+  aoMudarPeriodo(): void {
+    if (this.janelaRentabilidade === 'MES') this.carregarRentabilidade();
+  }
+
+  alterarMetaHora(): void {
+    try {
+      if (this.metaHora && this.metaHora > 0) localStorage.setItem(META_HORA_CHAVE, String(this.metaHora));
+      else localStorage.removeItem(META_HORA_CHAVE);
+    } catch {
+      /* preferência local opcional */
+    }
+    this.carregarRentabilidade();
+  }
+
+  get linhasRentabilidade(): LinhaRentabilidade[] {
+    if (!this.rentabilidade) return [];
+    return this.visaoRentabilidade === 'PROCESSOS' ? this.rentabilidade.processos : this.rentabilidade.clientes;
+  }
+
+  nomeLinha(linha: LinhaRentabilidade): string {
+    return linha.titulo || linha.nome || linha.clienteNome || 'Sem identificação';
+  }
+
+  rotuloSituacao(situacao: SituacaoRentabilidade): string {
+    const rotulos: Record<SituacaoRentabilidade, string> = {
+      OK: 'Dentro da meta',
+      BAIXA: 'Abaixo da meta',
+      PREJUIZO: 'Margem negativa',
+      SEM_RECEITA: 'Sem receita',
+      SEM_HORAS: 'Sem horas'
+    };
+    return rotulos[situacao] || situacao;
+  }
+
+  classeSituacao(situacao: SituacaoRentabilidade): string {
+    if (situacao === 'OK') return 'ok';
+    if (situacao === 'BAIXA' || situacao === 'SEM_RECEITA') return 'aviso';
+    if (situacao === 'PREJUIZO') return 'perigo';
+    return 'neutro';
+  }
+
+  moedaOuTraco(valor: number | null | undefined): string {
+    return valor === null || valor === undefined ? '—' : this.formatarMoeda(valor);
+  }
+
+  // ---------- Cronômetro ----------
+  private restaurarCronometro(): void {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CRONOMETRO_CHAVE) || 'null') as EstadoCronometro | null;
+      if (salvo && typeof salvo.processoId === 'string' && Number.isFinite(salvo.acumuladoMs)) {
+        this.cronometro = { processoId: salvo.processoId, acumuladoMs: Math.max(0, salvo.acumuladoMs), retomadoEm: salvo.retomadoEm || null };
+        this.cronometroProcessoId = salvo.processoId;
+        this.atualizarRelogio();
+        if (this.cronometro.retomadoEm) this.iniciarRelogio();
+      }
+    } catch {
+      this.cronometro = null;
+    }
+  }
+
+  private salvarCronometro(): void {
+    try {
+      if (this.cronometro) localStorage.setItem(CRONOMETRO_CHAVE, JSON.stringify(this.cronometro));
+      else localStorage.removeItem(CRONOMETRO_CHAVE);
+    } catch {
+      /* sem armazenamento local, o cronômetro funciona só nesta aba */
+    }
+  }
+
+  private iniciarRelogio(): void {
+    this.pararRelogio();
+    this.cronometroTimer = setInterval(() => this.atualizarRelogio(), 1000);
+  }
+
+  private pararRelogio(): void {
+    if (this.cronometroTimer) clearInterval(this.cronometroTimer);
+    this.cronometroTimer = null;
+  }
+
+  private atualizarRelogio(): void {
+    if (!this.cronometro) {
+      this.cronometroMs = 0;
+      return;
+    }
+    this.cronometroMs = this.cronometro.acumuladoMs + (this.cronometro.retomadoEm ? Date.now() - this.cronometro.retomadoEm : 0);
+  }
+
+  get cronometroRodando(): boolean {
+    return !!this.cronometro?.retomadoEm;
+  }
+
+  get cronometroTexto(): string {
+    const total = Math.floor(this.cronometroMs / 1000);
+    const dois = (n: number) => String(n).padStart(2, '0');
+    return `${dois(Math.floor(total / 3600))}:${dois(Math.floor((total % 3600) / 60))}:${dois(total % 60)}`;
+  }
+
+  get cronometroProcessoTitulo(): string {
+    const id = this.cronometro?.processoId;
+    return this.processos.find((processo) => processo.id === id)?.titulo || 'Processo selecionado';
+  }
+
+  iniciarCronometro(): void {
+    if (!this.cronometro && !this.cronometroProcessoId) {
+      this.snack.open('Escolha o processo antes de iniciar o cronômetro.', 'OK', { duration: 3500 });
+      return;
+    }
+    if (!this.cronometro) this.cronometro = { processoId: this.cronometroProcessoId, acumuladoMs: 0, retomadoEm: null };
+    this.cronometro.retomadoEm = Date.now();
+    this.salvarCronometro();
+    this.atualizarRelogio();
+    this.iniciarRelogio();
+  }
+
+  pausarCronometro(): void {
+    if (!this.cronometro?.retomadoEm) return;
+    this.cronometro.acumuladoMs += Date.now() - this.cronometro.retomadoEm;
+    this.cronometro.retomadoEm = null;
+    this.salvarCronometro();
+    this.pararRelogio();
+    this.atualizarRelogio();
+  }
+
+  /** Encerra o cronômetro e entrega o tempo ao formulário para conferência: nada é gravado sem a revisão do usuário. */
+  finalizarCronometro(): void {
+    if (!this.cronometro) return;
+    this.pausarCronometro();
+    const horas = Math.max(0.1, Math.round((this.cronometro.acumuladoMs / 3600000) * 10) / 10);
+    this.horaProcessoId = this.cronometro.processoId;
+    this.horaQuantidade = Math.min(24, horas);
+    this.horaData = hojeLocalIso();
+    this.descartarCronometro();
+    this.snack.open('Tempo levado ao formulário. Confira a atividade e registre.', 'OK', { duration: 4500 });
+    setTimeout(() => this.host.nativeElement.querySelector('[data-ancora="controle-horas"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+  }
+
+  descartarCronometro(): void {
+    this.pararRelogio();
+    this.cronometro = null;
+    this.cronometroMs = 0;
+    this.salvarCronometro();
   }
 
   carregar(): void {
@@ -77,6 +301,7 @@ export class FinanceiroWorkspaceComponent implements OnInit {
       next: (lancamentos) => {
         this.lancamentos = lancamentos;
         this.carregando = false;
+        this.carregarRentabilidade();
       },
       error: (error) => {
         this.carregando = false;
@@ -180,6 +405,7 @@ export class FinanceiroWorkspaceComponent implements OnInit {
         this.horaQuantidade = null;
         this.snack.open('Horas registradas.', 'OK', { duration: 3000 });
         this.carregarHoras();
+        this.carregarRentabilidade();
       },
       error: (error) => {
         this.salvandoHoras = false;
@@ -190,7 +416,7 @@ export class FinanceiroWorkspaceComponent implements OnInit {
 
   excluirHoras(item: ApontamentoHoras): void {
     if (!confirm(`Remover ${this.formatarHoras(item.minutos / 60)} de ${item.processoTitulo}?`)) return;
-    this.authService.excluirApontamento(item.id).subscribe({ next: () => this.carregarHoras(), error: () => this.snack.open('Não foi possível remover as horas.', 'Fechar', { duration: 4000 }) });
+    this.authService.excluirApontamento(item.id).subscribe({ next: () => { this.carregarHoras(); this.carregarRentabilidade(); }, error: () => this.snack.open('Não foi possível remover as horas.', 'Fechar', { duration: 4000 }) });
   }
 
   formatarHoras(valor: number): string { return `${valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`; }

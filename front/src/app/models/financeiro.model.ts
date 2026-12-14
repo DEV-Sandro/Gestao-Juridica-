@@ -10,6 +10,7 @@ export interface LancamentoFinanceiro {
   status: 'PENDENTE' | 'PAGO' | 'CANCELADO';
   statusEfetivo: LancamentoStatus;
   pagoEm?: string | null;
+  pagamentoInformadoEm?: string | null;
   valorPago?: number | null;
   parcela?: number;
   totalParcelas?: number;

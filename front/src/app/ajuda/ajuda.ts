@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { voltarOuIrParaInicio } from '../shared/voltar-navegacao';
+import { CabecalhoSiteComponent } from '../shared/cabecalho-site.component';
 
 interface TopicoAjuda {
   categoria: string;
@@ -14,7 +15,7 @@ interface TopicoAjuda {
 @Component({
   selector: 'app-ajuda',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, MatIconModule],
+  imports: [CommonModule, FormsModule, RouterLink, MatIconModule, CabecalhoSiteComponent],
   templateUrl: './ajuda.html',
   styleUrl: './ajuda.scss'
 })

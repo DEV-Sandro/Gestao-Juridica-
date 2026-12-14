@@ -89,6 +89,7 @@ function sanitizarCliente(cliente) {
     cep: cliente.cep || null,
     observacoes: cliente.observacoes || null,
     ativo: cliente.ativo !== false,
+    portalAtivo: Boolean(cliente.usuarioUid),
     criadoEm: cliente.criadoEm || null,
     atualizadoEm: cliente.atualizadoEm || null
   };
@@ -117,7 +118,7 @@ function validarCliente(dados) {
 }
 
 async function listarClientes(user) {
-  const clientes = await clienteRepository.listarTodos();
+  const clientes = await clienteRepository.listarPorEscritorio(user.escritorioId);
   const permitidos = await Promise.all(clientes.map(async (cliente) =>
     (await pertenceAoEscritorio(cliente, user)) ? cliente : null));
   return permitidos.filter(Boolean)
@@ -167,7 +168,7 @@ async function atualizarCliente(id, dados, user) {
 }
 
 async function contarProcessosVinculados(clienteId, user) {
-  const processos = await processoRepository.buscarTodos();
+  const processos = await processoRepository.buscarPorEscritorio(user.escritorioId);
   const vinculados = processos.filter((processo) => processo.clienteId === clienteId && processo.deletado !== true);
   const permitidos = await Promise.all(vinculados.map((processo) => pertenceAoEscritorio(processo, user)));
   return permitidos.filter(Boolean).length;

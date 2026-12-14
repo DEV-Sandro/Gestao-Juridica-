@@ -1,0 +1,74 @@
+<section class="assistente card-glass" aria-labelledby="assistente-titulo">
+  <header class="assistente-head">
+    <div class="assistente-titulo">
+      <span class="assistente-eyebrow">Central do Assistente</span>
+      <h2 id="assistente-titulo" class="font-heading">{{ saudacao }}</h2>
+      <p aria-live="polite">{{ carregando && !central ? 'Reunindo as pendências do escritório...' : resumo }}</p>
+    </div>
+    <button type="button" class="ws-btn-sec" (click)="carregar()" [disabled]="carregando">
+      <mat-icon>refresh</mat-icon>{{ carregando ? 'Atualizando...' : 'Atualizar' }}
+    </button>
+  </header>
+
+  <div class="assistente-erro" *ngIf="erro" role="alert">
+    <mat-icon>error_outline</mat-icon>
+    <span>Não foi possível carregar a central agora.</span>
+    <button type="button" class="ws-btn-sec" (click)="carregar()">Tentar de novo</button>
+  </div>
+
+  <div class="assistente-vazio" *ngIf="central?.tudoEmDia && !erro">
+    <mat-icon>task_alt</mat-icon>
+    <strong>Tudo em dia</strong>
+    <span>Nenhum prazo, cobrança ou registro pedindo atenção neste momento.</span>
+  </div>
+
+  <div class="assistente-grupos" *ngIf="central && !central.tudoEmDia">
+    <section class="grupo" *ngFor="let grupo of gruposComItens" [attr.data-grupo]="grupo.chave" [attr.aria-label]="grupo.titulo">
+      <h3 class="grupo-titulo">
+        <mat-icon>{{ grupo.icone }}</mat-icon>
+        {{ grupo.titulo }}
+        <span class="grupo-contagem">{{ grupo.total }}</span>
+      </h3>
+
+      <ul class="grupo-lista">
+        <li class="item" *ngFor="let item of grupo.itens; trackBy: trackItem" [ngClass]="'sev-' + item.severidade">
+          <span class="item-icone" aria-hidden="true"><mat-icon>{{ item.icone }}</mat-icon></span>
+          <div class="item-corpo">
+            <strong>
+              {{ item.titulo }}
+              <span class="selo-confirmado" *ngIf="item.confirmado"><mat-icon>verified</mat-icon>Data fatal confirmada</span>
+            </strong>
+            <span class="item-detalhe">{{ item.detalhe }}</span>
+            <div class="item-acoes" *ngIf="item.acoes.length || item.agenda">
+              <button
+                type="button"
+                *ngFor="let acao of item.acoes; let i = index"
+                [class]="acao.tipo === 'CONFIRMAR_PRAZO' ? 'ws-btn' : 'ws-btn-sec'"
+                [disabled]="acao.tipo === 'CONFIRMAR_PRAZO' && confirmando.has(item.id)"
+                (click)="executar(item, acao)"
+              >
+                <mat-icon>{{ acao.tipo === 'CONFIRMAR_PRAZO' ? 'verified' : 'arrow_outward' }}</mat-icon>
+                {{ acao.tipo === 'CONFIRMAR_PRAZO' && confirmando.has(item.id) ? 'Confirmando...' : acao.rotulo }}
+              </button>
+              <a
+                *ngIf="linkAgenda(item) as href"
+                class="ws-btn-sec"
+                [href]="href"
+                target="_blank"
+                rel="noopener noreferrer"
+                [attr.aria-label]="'Adicionar ao Google Agenda: ' + item.titulo"
+              >
+                <mat-icon>event</mat-icon>Google Agenda
+              </a>
+            </div>
+          </div>
+        </li>
+      </ul>
+      <p class="grupo-ocultos" *ngIf="grupo.ocultos > 0">e mais {{ grupo.ocultos }} nesta lista. Resolva as primeiras para ver as próximas.</p>
+    </section>
+  </div>
+
+  <p class="assistente-rodape" *ngIf="central && !erro">
+    O assistente organiza o que já está no JustaPro e não substitui a conferência jurídica das datas fatais.
+  </p>
+</section>

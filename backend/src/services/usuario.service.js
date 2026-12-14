@@ -5,6 +5,7 @@ const { admin, bucket, defaultBucketName, projectId, sanitizeBucketName } = requ
 const usuarioRepository = require('../repositories/usuario.repository');
 const conviteService = require('./convite.service');
 const { escritorioDoUsuario } = require('./escritorio.service');
+const assinatura = require('./assinatura.service');
 
 const ROLES_VALIDOS = ['ADMIN', 'ADVOGADO', 'CLIENT'];
 const urlFotoPermitida = /^(https:\/\/|http:\/\/).+/i;
@@ -89,6 +90,28 @@ async function obterPerfil(user) {
   }
 
   return sanitizarMembro(doc, authUser);
+}
+
+// Perfil + contexto do escritorio (plano, status de acesso) usado pelo front para decidir o que mostrar.
+async function obterPerfilCompleto(user) {
+  const perfil = await obterPerfil(user);
+  const extra = {
+    escritorioId: user.escritorioId,
+    clienteId: user.clienteId || null,
+    platformAdmin: Boolean(user.platformAdmin),
+    conta: null
+  };
+  try {
+    if (user.role === 'CLIENT') {
+      const escritorio = await assinatura.obterEscritorio(user.escritorioId);
+      extra.conta = { nome: escritorio?.nome || null };
+    } else {
+      extra.conta = await assinatura.resumoDaConta(user.escritorioId);
+    }
+  } catch (err) {
+    console.error('[usuario.service] resumo da conta falhou', err.message);
+  }
+  return { ...perfil, ...extra };
 }
 
 async function atualizarMeuPerfil(user, dados) {
@@ -298,10 +321,10 @@ async function removerMeuAvatar(user) {
 }
 
 async function listarEquipe(user) {
-  const membros = await usuarioRepository.listarTodos();
-  const doEscritorio = await Promise.all(membros.map(async (membro) =>
-    (await escritorioDoUsuario(membro.uid)) === user.escritorioId ? membro : null));
-  return doEscritorio.filter(Boolean).map((membro) => sanitizarMembro(membro));
+  const membros = await usuarioRepository.listarPorEscritorio(user.escritorioId);
+  return membros
+    .filter((membro) => membro.ativo !== false && membro.role !== 'CLIENT')
+    .map((membro) => sanitizarMembro(membro));
 }
 
 async function convidarMembro(adminUser, payload) {
@@ -342,6 +365,7 @@ async function removerMembro(uid, adminUser) {
 
 module.exports = {
   obterPerfil,
+  obterPerfilCompleto,
   atualizarMeuPerfil,
   uploadMeuAvatar,
   removerMeuAvatar,

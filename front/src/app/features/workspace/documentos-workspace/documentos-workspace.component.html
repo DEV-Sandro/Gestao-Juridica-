@@ -1,164 +1,200 @@
-<section class="docs-page">
-  <div class="docs-hero card-glass">
-    <div>
-      <span class="eyebrow">Biblioteca juridica</span>
-      <h2 class="font-heading">Documentos editáveis do escritório</h2>
-      <p>
-        Use um modelo pronto ou inclua o DOCX do seu escritório. Escolha o cliente e baixe
-        uma cópia preenchida para revisar no editor de sua preferência.
-      </p>
-      <p class="helper-copy">
-        Campos ainda nao cadastrados no sistema saem com linha de preenchimento no documento.
-      </p>
+<section class="ws-page">
+
+  <!-- ========== LISTA ========== -->
+  <ng-container *ngIf="vista === 'lista'">
+    <header class="ws-head">
+      <div>
+        <h2 class="font-heading">Documentos</h2>
+        <p>Crie, edite e guarde procurações, contratos, petições e outros textos do escritório. Tudo fica salvo aqui e pode ser baixado em Word.</p>
+      </div>
+      <div class="ws-head-actions">
+        <button type="button" class="ws-btn-sec" *ngIf="!dicaVisivel" (click)="mostrarDica()"><mat-icon aria-hidden="true">help_outline</mat-icon>Como funciona</button>
+        <button type="button" class="ws-btn" (click)="abrirNovo()"><mat-icon aria-hidden="true">add</mat-icon>Novo documento</button>
+      </div>
+    </header>
+
+    <aside class="ws-tip" *ngIf="dicaVisivel" role="note">
+      <mat-icon aria-hidden="true">lightbulb</mat-icon>
+      <div>
+        <h4>Como funciona</h4>
+        <ol>
+          <li>Clique em <strong>Novo documento</strong> e escolha um modelo pronto (procuração, contrato…) ou uma folha em branco.</li>
+          <li>Se escolher um cliente, o nome, CPF e endereço dele já entram no texto.</li>
+          <li>Edite como no Word: negrito, listas, títulos, alinhamento. Use <strong>Salvar</strong> (ou Ctrl+S) para guardar.</li>
+          <li>Quando estiver pronto, <strong>Baixar em Word</strong> ou <strong>Imprimir / PDF</strong>.</li>
+        </ol>
+      </div>
+      <button type="button" class="ws-tip-close" (click)="fecharDica()">Entendi</button>
+    </aside>
+
+    <article class="ws-card card-glass">
+      <label class="ws-field" *ngIf="documentos.length > 3">Buscar documento
+        <input type="search" [(ngModel)]="busca" placeholder="Nome, cliente ou parte do texto" maxlength="80" autocomplete="off" />
+      </label>
+
+      <p class="ws-note" *ngIf="carregandoLista" role="status">Carregando seus documentos…</p>
+      <div class="ws-empty" *ngIf="erroLista">
+        <p>Não foi possível carregar a lista agora.</p>
+        <button type="button" class="ws-btn-sec" (click)="carregarLista()">Tentar de novo</button>
+      </div>
+      <div class="ws-empty" *ngIf="!carregandoLista && !erroLista && !documentos.length">
+        <mat-icon aria-hidden="true">description</mat-icon>
+        <p>Você ainda não tem documentos salvos.</p>
+        <button type="button" class="ws-btn" (click)="abrirNovo()"><mat-icon aria-hidden="true">add</mat-icon>Criar o primeiro documento</button>
+      </div>
+      <p class="ws-note" *ngIf="documentos.length && !documentosFiltrados.length">Nenhum documento encontrado para “{{ busca }}”.</p>
+
+      <ul class="doc-list" *ngIf="documentosFiltrados.length">
+        <li *ngFor="let doc of documentosFiltrados" class="doc-item">
+          <button type="button" class="doc-main" (click)="abrir(doc)" [disabled]="abrindoId === doc.id">
+            <mat-icon aria-hidden="true">article</mat-icon>
+            <span class="doc-text">
+              <strong>{{ doc.titulo }}</strong>
+              <span class="doc-meta">Editado em {{ dataCurta(doc.atualizadoEm) }}<ng-container *ngIf="doc.clienteNome"> · {{ doc.clienteNome }}</ng-container></span>
+              <span class="doc-snippet" *ngIf="doc.trecho">{{ doc.trecho }}</span>
+            </span>
+          </button>
+          <div class="doc-actions">
+            <button type="button" class="ws-btn-sec" (click)="abrir(doc)" [disabled]="abrindoId === doc.id">{{ abrindoId === doc.id ? 'Abrindo…' : 'Editar' }}</button>
+            <button type="button" class="ws-btn-sec" (click)="duplicar(doc)" [disabled]="duplicandoId === doc.id" [attr.aria-label]="'Duplicar ' + doc.titulo">{{ duplicandoId === doc.id ? 'Copiando…' : 'Duplicar' }}</button>
+            <button type="button" class="ws-btn-danger" *ngIf="podeApagar(doc)" (click)="apagar(doc)" [disabled]="apagandoId === doc.id" [attr.aria-label]="'Apagar ' + doc.titulo">{{ apagandoId === doc.id ? 'Apagando…' : 'Apagar' }}</button>
+          </div>
+        </li>
+      </ul>
+    </article>
+
+    <article class="ws-card card-glass">
+      <h3 class="font-heading">Modelos do escritório</h3>
+      <p class="ws-sub">Tem um contrato ou procuração no padrão do seu escritório? Envie o arquivo Word uma vez e use sempre. Fica disponível para toda a equipe.</p>
+      <p class="ws-note" *ngIf="carregandoModelos" role="status">Carregando modelos…</p>
+      <p class="ws-note" *ngIf="!carregandoModelos && !modelosPersonalizados.length">Nenhum modelo próprio enviado ainda.</p>
+      <ul class="model-list" *ngIf="modelosPersonalizados.length">
+        <li *ngFor="let m of modelosPersonalizados">
+          <span><strong>{{ m.titulo }}</strong><small *ngIf="m.descricao"> — {{ m.descricao }}</small></span>
+          <button *ngIf="podeRemoverModelo(m)" type="button" class="ws-btn-danger" (click)="removerModelo(m)" [disabled]="removendoModeloId === m.id" [attr.aria-label]="'Remover modelo ' + m.titulo">{{ removendoModeloId === m.id ? 'Removendo…' : 'Remover' }}</button>
+        </li>
+      </ul>
+      <details class="model-upload">
+        <summary>Enviar um modelo novo (arquivo Word)</summary>
+        <div class="ws-grid">
+          <label class="ws-field">Nome do modelo <input type="text" [(ngModel)]="tituloModelo" maxlength="100" placeholder="Ex.: Contrato de prestação de serviços" /></label>
+          <label class="ws-field">Descrição (opcional) <input type="text" [(ngModel)]="descricaoModelo" maxlength="240" placeholder="Quando usar" /></label>
+          <label class="ws-field">Arquivo Word (.docx) <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" (change)="selecionarArquivoModelo($event)" /><small>Até 2 MB. Use um arquivo seu ou com autorização de uso.</small></label>
+        </div>
+        <details class="campos-ajuda">
+          <summary>Como preencher o cliente automaticamente?</summary>
+          <p>No arquivo Word, escreva os campos entre chaves onde o dado deve aparecer, por exemplo <code>{{ '{cliente_nome}' }}</code>. Campos disponíveis:</p>
+          <p><code>{{ '{cliente_nome}' }}</code> <code>{{ '{cliente_cpf}' }}</code> <code>{{ '{cliente_cnpj}' }}</code> <code>{{ '{cliente_documento}' }}</code> <code>{{ '{cliente_telefone}' }}</code> <code>{{ '{cliente_email}' }}</code> <code>{{ '{cliente_endereco_completo}' }}</code> <code>{{ '{advogado_nome}' }}</code> <code>{{ '{advogado_oab}' }}</code> <code>{{ '{processo_referencia}' }}</code> <code>{{ '{processo_objeto}' }}</code> <code>{{ '{local_assinatura}' }}</code> <code>{{ '{data_extenso}' }}</code> <code>{{ '{contrato_valor}' }}</code> <code>{{ '{contrato_valor_extenso}' }}</code></p>
+        </details>
+        <button type="button" class="ws-btn" (click)="incluirModelo()" [disabled]="salvandoModelo || !arquivoModelo || tituloModelo.trim().length < 3">{{ salvandoModelo ? 'Enviando…' : 'Salvar modelo para a equipe' }}</button>
+      </details>
+    </article>
+  </ng-container>
+
+  <!-- ========== NOVO DOCUMENTO ========== -->
+  <ng-container *ngIf="vista === 'novo'">
+    <header class="ws-head">
+      <div>
+        <h2 class="font-heading">Novo documento</h2>
+        <p>Escolha por onde começar. Você poderá editar tudo depois.</p>
+      </div>
+      <div class="ws-head-actions"><button type="button" class="ws-btn-sec" (click)="cancelarNovo()">← Voltar</button></div>
+    </header>
+
+    <article class="ws-card card-glass">
+      <h3 class="font-heading">1. Escolha o modelo</h3>
+      <div class="model-grid" role="radiogroup" aria-label="Modelo do documento">
+        <button type="button" role="radio" class="model-card" [class.active]="ehEscolhido('branco')" [attr.aria-checked]="ehEscolhido('branco')" (click)="escolherModelo('branco')">
+          <mat-icon aria-hidden="true">note_add</mat-icon><strong>Em branco</strong><span>Comece do zero, para petições e textos livres.</span>
+        </button>
+        <button type="button" role="radio" class="model-card" *ngFor="let m of templatesIniciais" [class.active]="ehEscolhido(m)" [attr.aria-checked]="ehEscolhido(m)" (click)="escolherModelo(m)">
+          <mat-icon aria-hidden="true">description</mat-icon><strong>{{ m.title }}</strong><span>{{ m.description }}</span>
+        </button>
+        <button type="button" role="radio" class="model-card" *ngFor="let m of modelosDoEscritorio" [class.active]="ehEscolhido(m)" [attr.aria-checked]="ehEscolhido(m)" (click)="escolherModelo(m)">
+          <mat-icon aria-hidden="true">folder_shared</mat-icon><strong>{{ m.title }}</strong><span>{{ m.description }}</span>
+        </button>
+      </div>
+    </article>
+
+    <article class="ws-card card-glass" *ngIf="modeloComCampos || clientes.length">
+      <h3 class="font-heading">2. Para quem é? <small class="opcional">(opcional)</small></h3>
+      <p class="ws-sub">O que você preencher entra no texto. O que ficar vazio sai como linha ________ para completar à mão.</p>
+      <div class="ws-grid">
+        <label class="ws-field">Cliente
+          <select [(ngModel)]="clienteId">
+            <option value="">— Não escolher agora —</option>
+            <option *ngFor="let c of clientes" [value]="c.id">{{ c.nome }}{{ c.cpf || c.cnpj ? ' · ' + (c.cpf || c.cnpj) : '' }}</option>
+          </select>
+          <small *ngIf="!clientes.length">Nenhum cliente cadastrado. <a routerLink="/advogado/clientes">Cadastrar cliente</a></small>
+        </label>
+        <ng-container *ngIf="modeloComCampos">
+          <label class="ws-field">Número do processo <input type="text" [(ngModel)]="referenciaProcesso" placeholder="Ex.: 0001234-56.2026.8.16.0001" /></label>
+          <label class="ws-field">Assunto / objeto <input type="text" [(ngModel)]="objetoContrato" placeholder="Ex.: ação trabalhista" /></label>
+          <label class="ws-field">Cidade da assinatura <input type="text" [(ngModel)]="localAssinatura" [placeholder]="clienteSelecionado?.cidade || 'Ex.: Londrina'" /></label>
+          <label class="ws-field">Valor dos honorários <input type="text" [(ngModel)]="contratoValor" placeholder="Ex.: 4.500,00" /></label>
+          <label class="ws-field">Valor por extenso <input type="text" [(ngModel)]="contratoValorExtenso" placeholder="Ex.: quatro mil e quinhentos reais" /></label>
+        </ng-container>
+      </div>
+      <p class="ws-note" *ngIf="clienteSelecionado?.cnpj && modeloComCampos">Os modelos prontos usam texto de pessoa física. Se o cliente for empresa, ajuste a qualificação no editor.</p>
+    </article>
+
+    <div class="ws-head-actions">
+      <button type="button" class="ws-btn" (click)="criarDocumento()" [disabled]="criando || !modeloEscolhido"><mat-icon aria-hidden="true">edit_note</mat-icon>{{ criando ? 'Preparando…' : 'Criar e editar' }}</button>
+      <button type="button" class="ws-btn-sec" *ngIf="modeloComCampos" (click)="baixarOriginal()" [disabled]="baixandoOriginal || !clienteSelecionado" [title]="clienteSelecionado ? '' : 'Escolha um cliente para baixar já preenchido'"><mat-icon aria-hidden="true">download</mat-icon>{{ baixandoOriginal ? 'Gerando…' : 'Só baixar em Word (formato original)' }}</button>
+    </div>
+  </ng-container>
+
+  <!-- ========== EDITOR ========== -->
+  <ng-container *ngIf="vista === 'editor'">
+    <header class="ws-head editor-head">
+      <div class="editor-title">
+        <button type="button" class="ws-btn-sec" (click)="voltarParaLista()">← Meus documentos</button>
+        <label class="ws-field">Nome do documento
+          <input type="text" [(ngModel)]="titulo" (ngModelChange)="marcarAlterado()" maxlength="120" placeholder="Ex.: Procuração — Maria Silva" />
+        </label>
+      </div>
+      <div class="ws-head-actions">
+        <span class="estado" [class.pendente]="sujo" role="status">{{ salvando ? 'Salvando…' : sujo ? 'Alterações não salvas' : idAtual ? 'Tudo salvo' : 'Ainda não salvo' }}</span>
+        <button type="button" class="ws-btn" (click)="salvar()" [disabled]="salvando"><mat-icon aria-hidden="true">save</mat-icon>Salvar</button>
+      </div>
+    </header>
+
+    <div class="toolbar" role="toolbar" aria-label="Formatação do texto" (mousedown)="naoRoubarFoco($event)">
+      <span class="grupo">
+        <button type="button" (click)="comando('undo')" title="Desfazer" aria-label="Desfazer"><mat-icon aria-hidden="true">undo</mat-icon></button>
+        <button type="button" (click)="comando('redo')" title="Refazer" aria-label="Refazer"><mat-icon aria-hidden="true">redo</mat-icon></button>
+      </span>
+      <span class="grupo">
+        <button type="button" (click)="bloco('p')" title="Texto normal">Texto</button>
+        <button type="button" (click)="bloco('h1')" title="Título grande">Título</button>
+        <button type="button" (click)="bloco('h2')" title="Subtítulo">Subtítulo</button>
+      </span>
+      <span class="grupo">
+        <button type="button" (click)="comando('bold')" title="Negrito (Ctrl+B)" aria-label="Negrito"><mat-icon aria-hidden="true">format_bold</mat-icon></button>
+        <button type="button" (click)="comando('italic')" title="Itálico (Ctrl+I)" aria-label="Itálico"><mat-icon aria-hidden="true">format_italic</mat-icon></button>
+        <button type="button" (click)="comando('underline')" title="Sublinhado (Ctrl+U)" aria-label="Sublinhado"><mat-icon aria-hidden="true">format_underlined</mat-icon></button>
+      </span>
+      <span class="grupo">
+        <button type="button" (click)="comando('justifyLeft')" title="Alinhar à esquerda" aria-label="Alinhar à esquerda"><mat-icon aria-hidden="true">format_align_left</mat-icon></button>
+        <button type="button" (click)="comando('justifyCenter')" title="Centralizar" aria-label="Centralizar"><mat-icon aria-hidden="true">format_align_center</mat-icon></button>
+        <button type="button" (click)="comando('justifyRight')" title="Alinhar à direita" aria-label="Alinhar à direita"><mat-icon aria-hidden="true">format_align_right</mat-icon></button>
+        <button type="button" (click)="comando('justifyFull')" title="Justificar" aria-label="Justificar"><mat-icon aria-hidden="true">format_align_justify</mat-icon></button>
+      </span>
+      <span class="grupo">
+        <button type="button" (click)="comando('insertUnorderedList')" title="Lista com marcadores" aria-label="Lista com marcadores"><mat-icon aria-hidden="true">format_list_bulleted</mat-icon></button>
+        <button type="button" (click)="comando('insertOrderedList')" title="Lista numerada" aria-label="Lista numerada"><mat-icon aria-hidden="true">format_list_numbered</mat-icon></button>
+        <button type="button" (click)="comando('removeFormat')" title="Limpar formatação do trecho selecionado">Limpar</button>
+      </span>
     </div>
 
-    <a mat-stroked-button routerLink="/advogado/clientes">
-      <mat-icon>groups</mat-icon>
-      Gerenciar clientes
-    </a>
-  </div>
+    <div class="folha-wrap">
+      <div #editor class="folha" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto do documento" spellcheck="true" lang="pt-BR" (input)="marcarAlterado()"></div>
+    </div>
 
-  <div class="docs-grid">
-    <article class="card-glass template-panel">
-      <div class="panel-header">
-        <div>
-          <span class="eyebrow">Modelos</span>
-          <h3 class="font-heading">Biblioteca de modelos</h3>
-        </div>
-      </div>
-
-      <button type="button" class="add-template" (click)="mostrarNovoModelo = !mostrarNovoModelo" [attr.aria-expanded]="mostrarNovoModelo" aria-controls="form-novo-modelo"><mat-icon aria-hidden="true">add</mat-icon>{{ mostrarNovoModelo ? 'Fechar cadastro' : 'Incluir novo modelo DOCX' }}</button>
-      <div id="form-novo-modelo" class="new-template" *ngIf="mostrarNovoModelo">
-        <label>Nome do modelo <input type="text" [(ngModel)]="tituloModelo" maxlength="100" placeholder="Ex.: Contrato de prestação de serviços" /></label>
-        <label>Descrição (opcional) <input type="text" [(ngModel)]="descricaoModelo" maxlength="240" placeholder="Quando usar este modelo" /></label>
-        <label>Arquivo DOCX <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" (change)="selecionarArquivoModelo($event)" /><small>Até 2 MB. Use um arquivo seu ou com autorização de uso.</small></label>
-        <details><summary>Campos que podem ser preenchidos automaticamente</summary><p>Escreva os campos entre chaves no DOCX, por exemplo <code>{{ '{cliente_nome}' }}</code> e <code>{{ '{data_extenso}' }}</code>.</p><p><code>{{ '{cliente_nome}' }}</code>, <code>{{ '{cliente_cpf}' }}</code>, <code>{{ '{cliente_cnpj}' }}</code>, <code>{{ '{cliente_documento}' }}</code>, <code>{{ '{cliente_telefone}' }}</code>, <code>{{ '{cliente_email}' }}</code>, <code>{{ '{cliente_endereco_completo}' }}</code>, <code>{{ '{advogado_nome}' }}</code>, <code>{{ '{advogado_oab}' }}</code>, <code>{{ '{processo_referencia}' }}</code>, <code>{{ '{processo_objeto}' }}</code>, <code>{{ '{local_assinatura}' }}</code>, <code>{{ '{data_extenso}' }}</code>, <code>{{ '{contrato_valor}' }}</code> e <code>{{ '{contrato_valor_extenso}' }}</code>.</p></details>
-        <button type="button" class="save-template" (click)="incluirModelo()" [disabled]="salvandoModelo || !arquivoModelo || tituloModelo.trim().length < 3">{{ salvandoModelo ? 'Enviando modelo...' : 'Salvar modelo para a equipe' }}</button>
-      </div>
-
-      <h4 class="font-heading model-group-heading">Modelos prontos</h4>
-
-      <button
-        type="button"
-        class="template-card"
-        *ngFor="let template of templatesIniciais"
-        [class.active]="template.id === templateSelecionado.id"
-        [attr.aria-pressed]="template.id === templateSelecionado.id"
-        (click)="selecionarTemplate(template)"
-      >
-        <strong>{{ template.title }}</strong>
-        <span>{{ template.description }}</span>
-      </button>
-
-      <div class="custom-heading"><h3 class="font-heading">Modelos do escritório</h3><span>Compartilhados com a equipe</span></div>
-      <p class="model-feedback" *ngIf="carregandoModelos" role="status">Carregando modelos...</p>
-      <p class="model-feedback" *ngIf="!carregandoModelos && !modelosPersonalizados.length">Nenhum modelo próprio cadastrado ainda.</p>
-      <div class="custom-template" *ngFor="let modelo of modelosPersonalizados">
-        <button type="button" class="template-card" [class.active]="modelo.id === templateSelecionado.id" [attr.aria-pressed]="modelo.id === templateSelecionado.id" (click)="selecionarModeloPersonalizado(modelo)"><strong>{{ modelo.titulo }}</strong><span>{{ modelo.descricao || 'Modelo DOCX do escritório' }}</span></button>
-        <button *ngIf="podeRemover(modelo)" type="button" class="remove-template" (click)="removerModelo(modelo)" [disabled]="removendoModeloId === modelo.id" [attr.aria-label]="'Remover modelo ' + modelo.titulo">{{ removendoModeloId === modelo.id ? 'Removendo...' : 'Remover' }}</button>
-      </div>
-
-
-    </article>
-
-    <article class="card-glass document-panel">
-      <div class="panel-header">
-        <div>
-          <span class="eyebrow">Montagem</span>
-          <h3 class="font-heading">{{ templateSelecionado.title }}</h3>
-        </div>
-      </div>
-
-      <div class="loading" *ngIf="carregandoClientes">
-        <mat-spinner diameter="30"></mat-spinner>
-        <span>Carregando base de clientes...</span>
-      </div>
-
-      <div class="empty-state" *ngIf="!carregandoClientes && clientes.length === 0">
-        <mat-icon>description</mat-icon>
-        <p>Cadastre ao menos um cliente para habilitar os modelos juridicos.</p>
-        <a mat-flat-button class="btn-premium" routerLink="/advogado/clientes">Cadastrar cliente</a>
-      </div>
-
-      <ng-container *ngIf="!carregandoClientes && clientes.length > 0">
-        <div class="form-grid">
-          <mat-form-field appearance="outline">
-            <mat-label>Cliente</mat-label>
-            <mat-icon matPrefix>person_search</mat-icon>
-            <mat-select [(ngModel)]="clienteId">
-              <mat-option *ngFor="let cliente of clientes" [value]="cliente.id">
-                {{ cliente.nome }} {{ cliente.cpf || cliente.cnpj ? '• ' + (cliente.cpf || cliente.cnpj) : '' }}
-              </mat-option>
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Referencia do processo</mat-label>
-            <mat-icon matPrefix>folder_copy</mat-icon>
-            <input matInput [(ngModel)]="referenciaProcesso" placeholder="Ex.: Proc. 0001234-56" />
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Objeto / assunto</mat-label>
-            <mat-icon matPrefix>gavel</mat-icon>
-            <input matInput [(ngModel)]="objetoContrato" placeholder="Ex.: acao trabalhista" />
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Local da assinatura</mat-label>
-            <mat-icon matPrefix>place</mat-icon>
-            <input matInput [(ngModel)]="localAssinatura" />
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Valor dos honorarios</mat-label>
-            <mat-icon matPrefix>payments</mat-icon>
-            <input matInput [(ngModel)]="contratoValor" placeholder="Ex.: 4.500,00" />
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Valor por extenso</mat-label>
-            <mat-icon matPrefix>text_fields</mat-icon>
-            <input matInput [(ngModel)]="contratoValorExtenso" placeholder="Ex.: quatro mil e quinhentos" />
-          </mat-form-field>
-        </div>
-
-        <div class="client-summary" *ngIf="clienteSelecionado as cliente">
-          <p *ngIf="cliente.cnpj && !templateSelecionado.custom" class="document-alert">Os modelos prontos usam texto de pessoa física. Revise a qualificação e o documento da pessoa jurídica antes de utilizar o arquivo gerado.</p>
-          <div class="summary-item">
-            <span>Cliente</span>
-            <strong>{{ cliente.nome }}</strong>
-          </div>
-          <div class="summary-item">
-            <span>CPF / CNPJ</span>
-            <strong>{{ cliente.cpf || cliente.cnpj || 'Não informado' }}</strong>
-          </div>
-          <div class="summary-item">
-            <span>Contato</span>
-            <strong>{{ cliente.email || cliente.telefone || 'Nao informado' }}</strong>
-          </div>
-          <div class="summary-item wide">
-            <span>Endereco</span>
-            <strong>{{ enderecoResumo(cliente) }}</strong>
-          </div>
-        </div>
-
-        <div class="template-preview">
-          <span class="eyebrow">Estrutura do modelo</span>
-          <div class="preview-section" *ngFor="let section of templateSelecionado.sections">
-            <strong *ngIf="section.heading">{{ section.heading }}</strong>
-            <p *ngFor="let paragraph of section.paragraphs">{{ paragraph }}</p>
-          </div>
-        </div>
-
-        <div class="panel-footer">
-          <button mat-flat-button class="btn-premium" type="button" (click)="gerarDocumento()" [disabled]="gerando">
-            <mat-spinner *ngIf="gerando" diameter="18"></mat-spinner>
-            <mat-icon *ngIf="!gerando">download</mat-icon>
-            {{ gerando ? 'Gerando DOCX...' : 'Baixar DOCX editavel' }}
-          </button>
-        </div>
-      </ng-container>
-    </article>
-  </div>
+    <div class="ws-head-actions editor-saida">
+      <button type="button" class="ws-btn-sec" (click)="baixarWord()" [disabled]="baixandoWord"><mat-icon aria-hidden="true">download</mat-icon>Baixar em Word</button>
+      <button type="button" class="ws-btn-sec" (click)="imprimir()"><mat-icon aria-hidden="true">print</mat-icon>Imprimir / salvar PDF</button>
+    </div>
+    <p class="ws-note">Revise o texto antes de usar. Campos sem dado aparecem como ________ para você completar. Para PDF, escolha “Salvar como PDF” na janela de impressão.</p>
+  </ng-container>
 </section>

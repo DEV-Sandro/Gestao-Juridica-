@@ -30,9 +30,20 @@ async function listarPorEmail(email) {
   }));
 }
 
+async function listarPendentesPorEscritorio(escritorioId) {
+  if (!escritorioId) return [];
+  const snapshot = await db
+    .collection(COLLECTION)
+    .where('escritorioId', '==', escritorioId)
+    .where('status', '==', 'PENDING')
+    .get();
+  return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+}
+
 module.exports = {
   buscarPorTokenHash,
   criar,
   atualizar,
-  listarPorEmail
+  listarPorEmail,
+  listarPendentesPorEscritorio
 };

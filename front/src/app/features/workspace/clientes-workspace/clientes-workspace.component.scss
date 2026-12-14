@@ -222,3 +222,8 @@
   .cliente-card { padding: 12px; border-radius: 12px; }
   .form-grid { gap: 13px; }
 }
+
+.portal-box { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px; margin-top: 8px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-soft);
+  > mat-icon { color: var(--brand-primary); }
+  > div { flex: 1 1 260px; display: grid; gap: 3px; min-width: 0; font-size: 14px; color: var(--text-muted); strong { color: var(--text-main); } }
+  .portal-aviso { color: var(--status-urgent); font-size: 13px; code { word-break: break-all; font-size: 12px; } } }

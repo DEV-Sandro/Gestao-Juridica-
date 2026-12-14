@@ -430,8 +430,8 @@ async function obterProcessoComAcesso(processoId, user, motivoAcessoNegado) {
     throw new Error('PROCESSO_NAO_ENCONTRADO');
   }
 
-  if ((user.role === 'CLIENT' && processo.clienteId !== user.uid) ||
-      (user.role !== 'CLIENT' && !(await pertenceAoEscritorio(processo, user)))) {
+  // Cliente final nao acessa processos por esta API: usa /api/portal (dados filtrados).
+  if (user.role === 'CLIENT' || !(await pertenceAoEscritorio(processo, user))) {
     await registrarAcessoNegado(processoId, user, motivoAcessoNegado);
     throw new Error('ACESSO_NEGADO');
   }
@@ -703,7 +703,7 @@ function montarPayloadClientePersistencia(cliente) {
 }
 
 async function carregarClientesMap(user) {
-  const clientes = await clienteRepository.listarTodos();
+  const clientes = await clienteRepository.listarPorEscritorio(user.escritorioId);
   const permitidos = await Promise.all(clientes.map(async (cliente) =>
     (await pertenceAoEscritorio(cliente, user)) ? cliente : null));
   return new Map(permitidos.filter(Boolean).map((cliente) => [cliente.id, cliente]));
@@ -720,7 +720,7 @@ async function encontrarClienteExistente(clienteInformado, user) {
     return encontrado;
   }
 
-  const clientes = await clienteRepository.listarTodos();
+  const clientes = await clienteRepository.listarPorEscritorio(user.escritorioId);
   const acessiveis = (await Promise.all(clientes.map(async (cliente) =>
     (await pertenceAoEscritorio(cliente, user)) ? cliente : null))).filter(Boolean);
   const documento = clienteInformado.cpfCnpj || null;
@@ -892,7 +892,7 @@ function determinarAcaoPrincipal(camposAtualizados, payload, processoAtual) {
 }
 
 async function listarProcessos(query, user) {
-  const processos = await processoRepository.buscarTodos();
+  const processos = await processoRepository.buscarPorEscritorio(user.escritorioId);
   const dias = await obterDiasArquivamento();
   const clientesMap = await carregarClientesMap(user);
 
@@ -902,8 +902,8 @@ async function listarProcessos(query, user) {
 
   for (const processo of processos) {
     if (processo.deletado) continue;
-    if (user.role === 'CLIENT' && processo.clienteId !== user.uid) continue;
-    if (user.role !== 'CLIENT' && !(await pertenceAoEscritorio(processo, user))) continue;
+    if (user.role === 'CLIENT') continue; // cliente final usa o portal (/api/portal)
+    if (!(await pertenceAoEscritorio(processo, user))) continue;
 
     const processoComCliente = await enriquecerProcessoComCliente(processo, clientesMap, user);
     const processoResposta = montarProcessoResposta(processoComCliente, dias);
@@ -1121,6 +1121,41 @@ async function atualizarProcesso(id, dados, user) {
       }
     });
   }
+}
+
+// Confirmação humana da data fatal: guarda quem confirmou e QUAL data foi confirmada.
+// Se o prazo for alterado depois, a confirmação deixa de valer sozinha (prazoConfirmadoPrazo != prazo).
+async function confirmarPrazo(id, user) {
+  const processo = await obterProcessoComAcesso(id, user, 'Cliente tentou confirmar prazo');
+  if (user.role === 'CLIENT') throw new Error('ACESSO_NEGADO');
+  if (!processo.prazo) throw new Error('PRAZO_NAO_CADASTRADO');
+
+  const agora = new Date().toISOString();
+  const confirmacao = {
+    prazoConfirmadoEm: agora,
+    prazoConfirmadoPor: user.uid,
+    prazoConfirmadoPorNome: user.displayName || user.email || 'Equipe',
+    prazoConfirmadoPrazo: processo.prazo,
+    atualizadoEm: agora,
+    atualizadoPor: user.uid
+  };
+  await processoRepository.atualizar(id, confirmacao);
+  await auditoriaService.registrarEvento({
+    acao: 'CONFIRMAR_PRAZO',
+    entidade: 'PROCESSO',
+    entidadeId: id,
+    usuario: user,
+    detalhes: {
+      prazo: processo.prazo,
+      resumo: `Data fatal ${processo.prazo} confirmada por ${confirmacao.prazoConfirmadoPorNome}.`,
+      clienteNome: processo.clienteNome || null
+    }
+  });
+  return {
+    prazo: processo.prazo,
+    prazoConfirmadoEm: agora,
+    prazoConfirmadoPorNome: confirmacao.prazoConfirmadoPorNome
+  };
 }
 
 async function atualizarOrcamento(id, dados, user) {
@@ -1460,6 +1495,7 @@ module.exports = {
   buscarPorId,
   criarProcesso,
   atualizarProcesso,
+  confirmarPrazo,
   atualizarOrcamento,
   converterOrcamentoEmContrato,
   registrarDocumentoGerado,

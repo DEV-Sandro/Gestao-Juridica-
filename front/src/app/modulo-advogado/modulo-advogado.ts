@@ -27,7 +27,9 @@ import { DocumentosWorkspaceComponent } from '../features/workspace/documentos-w
 import { FinanceiroWorkspaceComponent } from '../features/workspace/financeiro-workspace/financeiro-workspace.component';
 import { CalculadorasWorkspaceComponent } from '../features/workspace/calculadoras-workspace/calculadoras-workspace.component';
 import { ApontamentoHoras, LancamentoFinanceiro, ResumoFinanceiro } from '../models/financeiro.model';
+import { AssistenteCentralComponent } from '../features/assistente/assistente-central.component';
 import { AgendaCalendarioComponent } from './agenda-calendario/agenda-calendario.component';
+import { FaixaAssinaturaComponent } from '../shared/faixa-assinatura.component';
 import {
   AgendaEvento,
   CategoriaCompromisso,
@@ -137,6 +139,8 @@ type SidebarSection = 'dashboard' | 'processos' | 'clientes' | 'agenda' | 'docum
     NativeDateModule,
     MatSnackBarModule,
     AgendaCalendarioComponent,
+    AssistenteCentralComponent,
+    FaixaAssinaturaComponent,
     ClientesWorkspaceComponent,
     DocumentosWorkspaceComponent,
     FinanceiroWorkspaceComponent,
@@ -318,11 +322,11 @@ export class ModuloAdvogadoComponent implements OnInit, OnDestroy {
       case 'clientes':
         return 'Clientes do escritório';
       case 'documentos':
-        return 'Documentos do escritório';
+        return 'Documentos';
       case 'financeiro':
         return 'Financeiro do escritório';
       case 'calculadoras':
-        return 'Calculadoras jurídicas';
+        return 'Calculadoras e consulta';
       case 'processos':
         return 'Processos do escritório';
       default:
@@ -337,11 +341,11 @@ export class ModuloAdvogadoComponent implements OnInit, OnDestroy {
       case 'clientes':
         return 'Encontre, cadastre e atualize os dados de cada cliente.';
       case 'documentos':
-        return 'Escolha um modelo e gere documentos com os dados do caso.';
+        return 'Crie, edite e guarde procurações, contratos e petições do escritório.';
       case 'financeiro':
         return 'Controle honorários, despesas, horas trabalhadas e resultado por processo.';
       case 'calculadoras':
-        return 'Simule prazos e honorários e consulte a tabela da OAB.';
+        return 'Calcule prazos e honorários, consulte a tabela da OAB do seu estado e leia as leis.';
       case 'processos':
         return 'Busque casos, confira prazos e abra ou edite cada processo.';
       default:

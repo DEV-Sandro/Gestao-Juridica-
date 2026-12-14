@@ -33,6 +33,7 @@ export class LoginComponent implements OnInit {
   senha = '';
   mostrarSenha = false;
   carregando = false;
+  erroLogin = '';
   temaAtual: AppTheme = 'light';
 
   ngOnInit() {
@@ -44,15 +45,16 @@ export class LoginComponent implements OnInit {
   }
 
   async acessar() {
-    if (!this.email || !this.senha) {
+    if (!this.email.trim() || !this.senha) {
       this.notificar('Preencha e-mail e senha para continuar.');
       return;
     }
 
     this.carregando = true;
+    this.erroLogin = '';
 
     try {
-      await this.authService.loginEmail(this.email, this.senha);
+      await this.authService.loginEmail(this.email.trim(), this.senha);
       const token = await this.authService.getAuthToken();
 
       if (token) {
@@ -60,17 +62,15 @@ export class LoginComponent implements OnInit {
         await this.router.navigate([resposta.role === 'CLIENT' ? '/cliente' : '/advogado/dashboard']);
       }
     } catch (error: any) {
-      const convite = await firstValueFrom(this.authService.verificarConvitePorEmail(this.email.trim())).catch(
-        () => null
-      );
-
-      if (convite?.status === 'PENDING') {
-        this.notificar('Este e-mail possui convite pendente. Continue a ativacao da conta.');
-        await this.router.navigate(['/convite/aceitar'], {
-          queryParams: { email: this.email.trim() }
-        });
+      const codigo = String(error?.code || '');
+      if (codigo.includes('too-many-requests')) {
+        this.erroLogin = 'Muitas tentativas. Aguarde alguns minutos ou redefina sua senha.';
+      } else if (codigo.includes('user-disabled')) {
+        this.erroLogin = 'Este acesso está desativado. Fale com o administrador do escritório.';
+      } else if (codigo.includes('network')) {
+        this.erroLogin = 'Sem conexão. Verifique sua internet e tente de novo.';
       } else {
-        this.notificar('E-mail ou senha invalidos.');
+        this.erroLogin = 'E-mail ou senha inválidos.';
       }
     } finally {
       this.carregando = false;

@@ -1,19 +1,13 @@
 <section class="clientes-page">
-  <div class="clientes-hero card-glass">
+  <header class="ws-head">
     <div>
-      <span class="eyebrow">Carteira ativa</span>
-      <h2 class="font-heading">Clientes prontos para operacao e documentos</h2>
-      <p>
-        Cadastre dados essenciais do cliente para reaproveitar em atendimento, processos e
-        geracao de documentos juridicos.
-      </p>
+      <h2 class="font-heading">Clientes</h2>
+      <p>Cadastre uma vez e reaproveite os dados em processos e documentos.</p>
     </div>
-
-    <button mat-flat-button class="btn-premium" type="button" (click)="novoCliente()">
-      <mat-icon>person_add</mat-icon>
-      Novo cliente
-    </button>
-  </div>
+    <div class="ws-head-actions">
+      <button class="ws-btn" type="button" (click)="novoCliente()"><mat-icon aria-hidden="true">person_add</mat-icon>Novo cliente</button>
+    </div>
+  </header>
 
   <div class="clientes-grid">
     <article class="card-glass clientes-list">
@@ -123,6 +117,22 @@
         <label class="client-field">Cidade <input [(ngModel)]="form.cidade" placeholder="Cidade" /></label>
         <label class="client-field">UF <input [(ngModel)]="form.estado" maxlength="2" placeholder="UF" /></label>
         <label class="client-field span-2">Observações internas <textarea rows="3" [(ngModel)]="form.observacoes" placeholder="Informações úteis para a equipe"></textarea></label>
+      </div>
+
+      <div class="portal-box" *ngIf="clienteSelecionadoId && podeLiberarPortal">
+        <mat-icon aria-hidden="true">payments</mat-icon>
+        <div>
+          <strong>Portal de pagamentos do cliente</strong>
+          <span *ngIf="clienteSelecionado?.portalAtivo">Este cliente já tem acesso e consegue ver parcelas, vencimentos e valores.</span>
+          <span *ngIf="!clienteSelecionado?.portalAtivo">Envia um convite por e-mail para o cliente acompanhar parcelas, vencimentos e o que falta pagar. Não conta como usuário do plano.</span>
+          <small *ngIf="!clienteSelecionado?.email" class="portal-aviso">Cadastre um e-mail para este cliente e salve antes de liberar o acesso.</small>
+          <small *ngIf="linkPortalManual" class="portal-aviso">O e-mail não saiu. Envie este link ao cliente: <code>{{ linkPortalManual }}</code></small>
+        </div>
+        <button mat-stroked-button type="button" (click)="liberarPortal()" [disabled]="convidandoPortal || !clienteSelecionado?.email || clienteSelecionado?.portalAtivo">
+          <mat-spinner *ngIf="convidandoPortal" diameter="18"></mat-spinner>
+          <mat-icon *ngIf="!convidandoPortal">forward_to_inbox</mat-icon>
+          {{ clienteSelecionado?.portalAtivo ? 'Acesso liberado' : (convidandoPortal ? 'Enviando...' : 'Enviar convite do portal') }}
+        </button>
       </div>
 
       <div class="editor-footer">

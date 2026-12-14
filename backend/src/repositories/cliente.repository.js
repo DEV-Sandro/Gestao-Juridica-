@@ -10,6 +10,14 @@ async function listarTodos() {
   }));
 }
 
+async function listarPorEscritorio(escritorioId) {
+  if (!escritorioId) return [];
+  const snapshot = await db.collection(COLLECTION).where('escritorioId', '==', escritorioId).get();
+  return snapshot.docs
+    .map((doc) => ({ id: doc.id, ...doc.data() }))
+    .filter((cliente) => cliente.ativo !== false);
+}
+
 async function buscarPorId(id) {
   const doc = await db.collection(COLLECTION).doc(id).get();
   if (!doc.exists) {
@@ -33,6 +41,7 @@ async function atualizar(id, dados) {
 
 module.exports = {
   listarTodos,
+  listarPorEscritorio,
   buscarPorId,
   criar,
   atualizar

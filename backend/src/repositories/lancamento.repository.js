@@ -42,9 +42,10 @@ async function deletarSoft(id, dados = {}) {
 // Filtros de igualdade sao empurrados para o Firestore; o recorte por periodo
 // (vencimento) fica em memoria no service, seguindo o mesmo padrao ja adotado em
 // processo/compromisso — evita depender de indice composto (igualdade + range).
-async function buscar({ processoId, clienteId, advogadoId, status } = {}) {
+async function buscar({ escritorioId, processoId, clienteId, advogadoId, status } = {}) {
   let query = db.collection(COLLECTION);
 
+  if (escritorioId) query = query.where('escritorioId', '==', escritorioId);
   if (processoId) query = query.where('processoId', '==', processoId);
   if (clienteId) query = query.where('clienteId', '==', clienteId);
   if (advogadoId) query = query.where('advogadoId', '==', advogadoId);

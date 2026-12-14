@@ -18,7 +18,7 @@ function dinheiro(valor) {
 }
 
 async function listar(query, user) {
-  const snapshot = await db.collection(COLLECTION).get();
+  const snapshot = await db.collection(COLLECTION).where('escritorioId', '==', user.escritorioId).get();
   const itens = await Promise.all(snapshot.docs.map(async (doc) => {
     const item = { id: doc.id, ...doc.data() };
     return !item.deletado && await pertenceAoEscritorio(item, user) ? item : null;

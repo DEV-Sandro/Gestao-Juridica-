@@ -12,6 +12,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { AuthService } from '../../auth.service';
 import { InviteSummary } from '../../models/invite.model';
+import { regrasDaSenha, senhaValida } from '../../shared/senha-regras';
 
 @Component({
   selector: 'app-accept-invite',
@@ -40,7 +41,6 @@ export class AcceptInviteComponent implements OnInit {
   salvando = false;
   summary: InviteSummary | null = null;
   token = '';
-  emailPendente = '';
   linkConvite = '';
 
   displayName = '';
@@ -55,7 +55,6 @@ export class AcceptInviteComponent implements OnInit {
 
     this.route.queryParamMap.subscribe(async (params) => {
       this.token = params.get('token')?.trim() || '';
-      this.emailPendente = params.get('email')?.trim() || '';
       await this.recarregarEstado();
     });
   }
@@ -81,6 +80,11 @@ export class AcceptInviteComponent implements OnInit {
 
     if (!this.displayName.trim()) {
       this.notificarErro('Informe seu nome para concluir o cadastro.');
+      return;
+    }
+
+    if (!senhaValida(this.password)) {
+      this.notificarErro('A senha ainda não cumpre todas as regras.');
       return;
     }
 
@@ -136,11 +140,6 @@ export class AcceptInviteComponent implements OnInit {
         return;
       }
 
-      if (this.emailPendente) {
-        this.summary = await firstValueFrom(this.authService.verificarConvitePorEmail(this.emailPendente));
-        return;
-      }
-
       this.summary = null;
     } catch (error: any) {
       this.summary = {
@@ -150,6 +149,34 @@ export class AcceptInviteComponent implements OnInit {
     } finally {
       this.carregando = false;
     }
+  }
+
+  get regras() {
+    return regrasDaSenha(this.password);
+  }
+
+  get titulo(): string {
+    switch (this.summary?.tipo) {
+      case 'NOVO_ESCRITORIO': return 'Ative o seu escritório no JustaPro';
+      case 'PORTAL_CLIENTE': return 'Crie sua senha de acesso';
+      default: return 'Finalize sua conta no JustaPro';
+    }
+  }
+
+  get subtitulo(): string {
+    const escritorio = this.summary?.nomeEscritorio;
+    switch (this.summary?.tipo) {
+      case 'NOVO_ESCRITORIO':
+        return `Crie sua senha para entrar como administrador${escritorio ? ' de ' + escritorio : ''} e começar o teste grátis.`;
+      case 'PORTAL_CLIENTE':
+        return `${escritorio || 'Seu escritório'} liberou o acesso para você acompanhar seus pagamentos. Crie uma senha para entrar.`;
+      default:
+        return `Conclua a criação da senha e confirme seus dados para entrar${escritorio ? ' no ' + escritorio : ' no escritório'}.`;
+    }
+  }
+
+  get ehCliente(): boolean {
+    return this.summary?.tipo === 'PORTAL_CLIENTE';
   }
 
   private preencherCampos(): void {

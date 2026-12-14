@@ -17,11 +17,12 @@ interface Chamado {
   criadoEm: string;
   anexo: { nome: string; mime: string } | null;
 }
+import { CabecalhoSiteComponent } from '../shared/cabecalho-site.component';
 
 @Component({
   selector: 'app-suporte',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, CabecalhoSiteComponent],
   templateUrl: './suporte.html',
   styleUrl: './suporte.scss'
 })

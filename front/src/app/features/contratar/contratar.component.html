@@ -1,0 +1,144 @@
+<div class="contratar">
+  <header class="topo">
+    <a routerLink="/" class="marca-link" aria-label="JustaPro, página inicial"><img src="assets/justapro-mark.svg" alt="" /><span class="font-heading">JustaPro</span></a>
+    <nav class="topo-links"><a routerLink="/" class="voltar"><mat-icon aria-hidden="true">arrow_back</mat-icon><span>Página inicial</span></a><a routerLink="/login" class="voltar">Já tenho conta</a></nav>
+  </header>
+
+  @if (concluido) {
+    <main class="sucesso-pagina">
+      <section class="sucesso card-glass" role="status">
+        <span class="sucesso-icone"><mat-icon aria-hidden="true">mark_email_read</mat-icon></span>
+        <h1 class="font-heading">Falta só criar sua senha</h1>
+        <p>Enviamos um e-mail para <strong>{{ email }}</strong> com o link para ativar o escritório e começar o teste grátis de {{ diasTeste }} dias. Veja também a caixa de spam.</p>
+        @if (exigeCartao) {
+          <p class="sucesso-destaque"><mat-icon aria-hidden="true">verified_user</mat-icon><span><strong>Seu cartão foi validado e nada foi cobrado.</strong> A primeira cobrança de {{ valorCobranca | currency: 'BRL' }} será em <strong>{{ dataPrimeiraCobranca }}</strong>. Para não continuar, cancele antes em <em>Assinatura</em>, com um clique.</span></p>
+        }
+        <p>Você será o administrador: só você convida advogados e outras pessoas para o seu espaço.</p>
+        <a routerLink="/login" class="btn-premium" mat-flat-button>Ir para o login</a>
+      </section>
+    </main>
+  } @else {
+    <main class="layout">
+      <section class="resumo" aria-label="Resumo do teste grátis">
+        <div class="resumo-corpo">
+          <span class="selo"><mat-icon aria-hidden="true">workspace_premium</mat-icon> Teste grátis de {{ diasTeste }} dias</span>
+          <h1 class="font-heading">Comece hoje. Só paga se continuar.</h1>
+          @if (exigeCartao) {
+            <p class="lead">O cartão serve apenas para confirmar que ele é válido. <strong>Nada é cobrado nos {{ diasTeste }} dias</strong> e você cancela quando quiser.</p>
+          } @else {
+            <p class="lead">Seu escritório ganha um espaço próprio e isolado. Ninguém de fora enxerga seus dados.</p>
+          }
+
+          @if (exigeCartao) {
+            <ol class="linha-tempo" aria-label="Como funciona a cobrança">
+              <li><span class="ponto"></span><div><strong>Hoje · R$ 0,00</strong><small>Validamos o cartão sem cobrar e enviamos o link para você criar a senha.</small></div></li>
+              <li><span class="ponto"></span><div><strong>Durante {{ diasTeste }} dias · use tudo</strong><small>Cancele a qualquer momento em Assinatura, com um clique.</small></div></li>
+              <li><span class="ponto ativo"></span><div><strong>{{ dataPrimeiraCobranca }} · {{ valorCobranca | currency: 'BRL' }}</strong><small>Primeira cobrança, só se você não cancelar.</small></div></li>
+            </ol>
+          }
+
+          <ul class="beneficios">
+            <li><mat-icon aria-hidden="true">gavel</mat-icon>Processos, prazos e audiências organizados</li>
+            <li><mat-icon aria-hidden="true">notifications_active</mat-icon>Central do Assistente com o que precisa de atenção</li>
+            <li><mat-icon aria-hidden="true">payments</mat-icon>Financeiro, horas e rentabilidade por processo</li>
+            <li><mat-icon aria-hidden="true">shield</mat-icon>Dados isolados por escritório, conforme a LGPD</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="formulario card-glass" aria-label="Cadastro">
+        <form (ngSubmit)="enviar()">
+          <fieldset class="bloco">
+            <legend><span class="num">1</span> Seus dados</legend>
+            <div class="grade">
+              <label class="campo"><span>Seu nome</span><input type="text" [(ngModel)]="nomeResponsavel" name="nomeResponsavel" autocomplete="name" maxlength="120" required /></label>
+              <label class="campo"><span>Nome do escritório</span><input type="text" [(ngModel)]="nomeEscritorio" name="nomeEscritorio" autocomplete="organization" maxlength="120" required /></label>
+            </div>
+            <label class="campo"><span>E-mail profissional</span><input type="email" [(ngModel)]="email" name="email" autocomplete="email" maxlength="200" required /><small>Enviaremos o link para criar sua senha. Este e-mail será o login do administrador.</small></label>
+          </fieldset>
+
+          @if (planos.length) {
+            <fieldset class="bloco planos-escolha">
+              <legend><span class="num">2</span> {{ exigeCartao ? 'Plano cobrado depois do teste' : 'Plano que pretende usar' }}</legend>
+              @if (exigeCartao) {
+                <div class="ciclo" role="radiogroup" aria-label="Ciclo de cobrança">
+                  <button type="button" role="radio" [attr.aria-checked]="ciclo === 'MENSAL'" [class.ativo]="ciclo === 'MENSAL'" (click)="ciclo = 'MENSAL'">Mensal</button>
+                  <button type="button" role="radio" [attr.aria-checked]="ciclo === 'ANUAL'" [class.ativo]="ciclo === 'ANUAL'" (click)="ciclo = 'ANUAL'">Anual @if (economiaAnual > 0) { <em>economize {{ economiaAnual | currency: 'BRL' : 'symbol' : '1.0-0' }}</em> }</button>
+                </div>
+              }
+              <div class="opcoes">
+                @for (p of planos; track p.id) {
+                  <label class="opcao" [class.escolhido]="plano === p.id">
+                    <input type="radio" name="plano" [value]="p.id" [(ngModel)]="plano" />
+                    <span class="opcao-nome">{{ p.nome }}</span>
+                    <span class="opcao-preco"><b>{{ (ciclo === 'ANUAL' ? p.anual : p.mensal) | currency: 'BRL' : 'symbol' : '1.0-0' }}</b>/{{ ciclo === 'ANUAL' ? 'ano' : 'mês' }}</span>
+                    <span class="opcao-uso"><mat-icon aria-hidden="true">group</mat-icon>{{ p.limiteUsuarios === 1 ? '1 usuário' : 'até ' + p.limiteUsuarios + ' usuários' }}</span>
+                    <mat-icon class="opcao-check" aria-hidden="true">check_circle</mat-icon>
+                  </label>
+                }
+              </div>
+              <small class="ajuda">Escritórios com mais de 15 usuários: fale com o suporte.</small>
+            </fieldset>
+          }
+
+          @if (exigeCartao) {
+            <fieldset class="bloco bloco-cartao">
+              <legend><span class="num">3</span> Cartão para validar o teste</legend>
+
+              <p class="aviso-cartao">
+                <mat-icon aria-hidden="true">verified_user</mat-icon>
+                <span>Cobrança hoje: <strong>R$ 0,00</strong>. A primeira cobrança de <strong>{{ valorCobranca | currency: 'BRL' }}</strong> só acontece em <strong>{{ dataPrimeiraCobranca }}</strong>, se você não cancelar antes.</span>
+              </p>
+
+              <div class="cartao-area">
+                <div class="cartao-previa" aria-hidden="true">
+                  <div class="cartao-topo"><mat-icon>contactless</mat-icon><span>{{ bandeira }}</span></div>
+                  <div class="cartao-numero">{{ numeroPrevia }}</div>
+                  <div class="cartao-base"><div><small>Titular</small><b>{{ titularPrevia }}</b></div><div><small>Validade</small><b>{{ validadePrevia }}</b></div></div>
+                </div>
+
+                <div class="cartao-campos">
+                  <label class="campo"><span>Nome impresso no cartão</span><input type="text" [(ngModel)]="cartaoTitular" name="cartaoTitular" autocomplete="cc-name" maxlength="80" /></label>
+                  <label class="campo"><span>Número do cartão</span><input type="text" inputmode="numeric" [ngModel]="cartaoNumero" (ngModelChange)="aoDigitarNumero($event)" name="cartaoNumero" autocomplete="cc-number" placeholder="0000 0000 0000 0000" /></label>
+                  <div class="grade">
+                    <label class="campo"><span>Validade</span><input type="text" inputmode="numeric" [ngModel]="cartaoValidade" (ngModelChange)="aoDigitarValidade($event)" name="cartaoValidade" autocomplete="cc-exp" placeholder="MM/AA" /></label>
+                    <label class="campo"><span>CVV</span><input type="text" inputmode="numeric" [ngModel]="cartaoCvv" (ngModelChange)="aoDigitarCvv($event)" name="cartaoCvv" autocomplete="cc-csc" placeholder="123" /></label>
+                  </div>
+                </div>
+              </div>
+
+              <h3 class="sub">Titular do cartão</h3>
+              <div class="grade">
+                <label class="campo"><span>CPF ou CNPJ</span><input type="text" inputmode="numeric" [ngModel]="cpfCnpj" (ngModelChange)="aoDigitarDocumento($event)" name="cpfCnpj" autocomplete="off" /></label>
+                <label class="campo"><span>Telefone com DDD</span><input type="text" inputmode="tel" [ngModel]="telefone" (ngModelChange)="aoDigitarTelefone($event)" name="telefone" autocomplete="tel" /></label>
+                <label class="campo"><span>CEP</span><input type="text" inputmode="numeric" [ngModel]="cep" (ngModelChange)="aoDigitarCep($event)" name="cep" autocomplete="postal-code" /></label>
+                <label class="campo"><span>Número do endereço</span><input type="text" [(ngModel)]="numeroEndereco" name="numeroEndereco" autocomplete="off" maxlength="10" /></label>
+              </div>
+
+              <p class="seguranca"><mat-icon aria-hidden="true">lock</mat-icon><span>Os dados do cartão seguem por conexão segura (HTTPS) para o Asaas, nosso processador de pagamentos, e <strong>não ficam gravados nos servidores do JustaPro</strong>.</span></p>
+
+              <label class="aceite destaque-aceite">
+                <input type="checkbox" [(ngModel)]="aceiteCobranca" name="aceiteCobranca" />
+                <span>Estou ciente de que, se eu não cancelar até {{ dataPrimeiraCobranca }}, meu cartão será cobrado automaticamente em {{ valorCobranca | currency: 'BRL' }} ({{ ciclo === 'ANUAL' ? 'plano anual' : 'e depois todo mês' }}). Posso cancelar a qualquer momento em <em>Assinatura</em>.</span>
+              </label>
+            </fieldset>
+          }
+
+          <div class="honeypot" aria-hidden="true"><label>Site <input type="text" [(ngModel)]="site" name="site" tabindex="-1" autocomplete="off" /></label></div>
+
+          <label class="aceite">
+            <input type="checkbox" [(ngModel)]="aceite" name="aceite" />
+            <span>Li e aceito os <a routerLink="/termos-de-servico" target="_blank">Termos de Serviço</a> e a <a routerLink="/politica-de-privacidade" target="_blank">Política de Privacidade</a>.</span>
+          </label>
+
+          @if (erro) { <p class="erro" role="alert"><mat-icon aria-hidden="true">error_outline</mat-icon>{{ erro }}</p> }
+
+          <button mat-flat-button class="btn-premium enviar" type="submit" [disabled]="enviando">
+            {{ enviando ? (exigeCartao ? 'Validando o cartão… (pode levar até 1 minuto)' : 'Enviando…') : (exigeCartao ? 'Validar cartão e começar o teste' : 'Criar meu escritório') }}
+          </button>
+          <p class="rodape-form"><mat-icon aria-hidden="true">lock</mat-icon>Conexão segura · Cancele quando quiser</p>
+        </form>
+      </section>
+    </main>
+  }
+</div>

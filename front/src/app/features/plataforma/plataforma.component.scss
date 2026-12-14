@@ -1,0 +1,26 @@
+.kpi { padding: 16px 18px; display: grid; gap: 6px;
+  span { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+  strong { font-size: 1.9rem; letter-spacing: -0.02em; &.alerta { color: var(--status-overdue); } } }
+.filtros { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; .busca { flex: 1 1 260px; max-width: 420px; } }
+.alternador { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-strong); flex-wrap: wrap;
+  button { border: 0; background: transparent; padding: 8px 14px; border-radius: 999px; font: inherit; font-weight: 700; color: var(--text-muted); cursor: pointer; min-height: 40px;
+    &.ativo { background: var(--bg-surface); color: var(--text-main); box-shadow: var(--shadow-soft); } } }
+.titulo-linha { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tabela { display: grid; border: 1px solid var(--border-subtle); border-radius: 10px; overflow: hidden; }
+.linha { display: grid; grid-template-columns: minmax(180px, 2.2fr) minmax(120px, 1.1fr) minmax(90px, 0.8fr) minmax(100px, 0.9fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--border-subtle); background: var(--bg-surface);
+  &:first-child { border-top: 0; }
+  &.cab { background: var(--surface-soft); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+  &.usuario { grid-template-columns: minmax(180px, 2.2fr) minmax(110px, 1fr) minmax(110px, 1fr) auto; }
+  .nome { display: grid; gap: 2px; min-width: 0; strong, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+  small { color: var(--text-muted); font-size: 12px; display: block; }
+  .dias { display: inline; margin-left: 6px; }
+  .ultima { text-align: right; } }
+h3 { margin: 6px 0 -4px; font-size: 1rem; }
+.link-manual { display: grid; gap: 8px; code { word-break: break-all; padding: 8px 10px; border-radius: 8px; background: var(--surface-strong); font-size: 12px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 760px) {
+  .linha, .linha.usuario { grid-template-columns: 1fr 1fr; }
+  .linha.cab { display: none; }
+  .linha .nome { grid-column: 1 / -1; }
+  .linha .ultima { grid-column: 1 / -1; text-align: left; }
+}

@@ -1,0 +1,27 @@
+<header class="site-header">
+  <div class="site-container header-inner">
+    <a class="brand" routerLink="/" aria-label="JustaPro, página inicial" (click)="fecharMenu()">
+      <img src="assets/justapro-mark.svg" alt="" width="37" height="42" />
+      <span>Justa<span>Pro</span></span>
+    </a>
+
+    <button class="menu-toggle" type="button" (click)="menuAberto = !menuAberto" [attr.aria-expanded]="menuAberto" aria-controls="cabecalho-navegacao" [attr.aria-label]="menuAberto ? 'Fechar menu' : 'Abrir menu'">
+      <mat-icon aria-hidden="true">{{ menuAberto ? 'close' : 'menu' }}</mat-icon>
+    </button>
+
+    <nav id="cabecalho-navegacao" class="site-nav" [class.is-open]="menuAberto" aria-label="Navegação principal">
+      @if (user$ | async; as user) {
+        <a routerLink="/ajuda" routerLinkActive="ativo" ariaCurrentWhenActive="page" (click)="fecharMenu()">Central de Ajuda</a>
+        <a routerLink="/suporte" routerLinkActive="ativo" ariaCurrentWhenActive="page" (click)="fecharMenu()">Suporte</a>
+        <a routerLink="/politica-de-privacidade" routerLinkActive="ativo" ariaCurrentWhenActive="page" (click)="fecharMenu()">Privacidade</a>
+        <button class="nav-cta" type="button" (click)="voltarAoSistema(user.role)"><mat-icon aria-hidden="true">arrow_back</mat-icon> Voltar ao sistema</button>
+      } @else {
+        <a routerLink="/" (click)="fecharMenu()">Página inicial</a>
+        <a routerLink="/ajuda" routerLinkActive="ativo" ariaCurrentWhenActive="page" (click)="fecharMenu()">Ajuda</a>
+        <a routerLink="/politica-de-privacidade" routerLinkActive="ativo" ariaCurrentWhenActive="page" (click)="fecharMenu()">Privacidade</a>
+        <a class="nav-entrar" routerLink="/login" (click)="fecharMenu()">Entrar</a>
+        <a class="nav-cta" routerLink="/contratar" (click)="fecharMenu()">Testar grátis <mat-icon aria-hidden="true">arrow_forward</mat-icon></a>
+      }
+    </nav>
+  </div>
+</header>

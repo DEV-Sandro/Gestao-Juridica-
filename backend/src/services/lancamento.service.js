@@ -157,7 +157,7 @@ function montarPayload(dados, atual = null) {
 }
 
 async function podeAcessar(lancamento, user) {
-  if (user.role === 'CLIENT') return lancamento.clienteId === user.uid;
+  if (user.role === 'CLIENT') return Boolean(user.clienteId) && lancamento.clienteId === user.clienteId && lancamento.escritorioId === user.escritorioId;
   return pertenceAoEscritorio(lancamento, user);
 }
 
@@ -187,12 +187,13 @@ async function resolverVinculoProcesso(processoId, user) {
 
 async function listarLancamentos(query, user) {
   const filtros = {
+    escritorioId: user.escritorioId,
     processoId: query.processoId || undefined,
     status: query.status || undefined
   };
 
   if (user.role === 'CLIENT') {
-    filtros.clienteId = user.uid;
+    filtros.clienteId = user.clienteId || '__sem_vinculo__';
   }
 
   const lancamentos = await lancamentoRepository.buscar(filtros);
@@ -255,8 +256,11 @@ async function criarLancamento(dados, user) {
   const valorParcela = Number((base.valor / totalParcelas).toFixed(2));
   const ajuste = Number((base.valor - valorParcela * totalParcelas).toFixed(2));
 
+  const grupoId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   const documentos = Array.from({ length: totalParcelas }, (_, indice) => ({
     ...base,
+    grupoId,
+    descricaoBase: base.descricao,
     descricao: `${base.descricao} (${indice + 1}/${totalParcelas})`,
     valor: indice === 0 ? Number((valorParcela + ajuste).toFixed(2)) : valorParcela,
     vencimento: adicionarMeses(base.vencimento, indice),
@@ -299,6 +303,7 @@ async function atualizarLancamento(id, dados, user) {
   // Baixa de pagamento: registra data e valor efetivamente recebido.
   if (dados.pago === true) {
     payload.status = 'PAGO';
+    payload.pagamentoInformadoEm = null;
     payload.pagoEm = normalizarData(dados.pagoEm) || hojeISO();
     payload.valorPago = normalizarValor(dados.valorPago) ?? (payload.valor ?? atual.valor);
   } else if (dados.pago === false) {

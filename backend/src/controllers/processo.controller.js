@@ -91,6 +91,15 @@ async function deletarEtapa(req, res, next) {
   }
 }
 
+async function confirmarPrazo(req, res, next) {
+  try {
+    const resultado = await service.confirmarPrazo(req.params.id, req.user);
+    res.json({ mensagem: 'Data fatal confirmada.', ...resultado });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function listarHistorico(req, res, next) {
   try {
     const registros = await service.listarHistorico(req.params.id, req.user);
@@ -142,6 +151,7 @@ module.exports = {
   atualizarEtapa,
   deletarEtapa,
   listarHistorico,
+  confirmarPrazo,
   atualizarOrcamento,
   converterOrcamentoEmContrato,
   registrarDocumentoGerado

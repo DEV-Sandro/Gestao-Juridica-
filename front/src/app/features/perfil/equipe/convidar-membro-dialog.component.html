@@ -2,7 +2,7 @@
   <header class="convite-header">
     <div>
       <h3 class="font-heading m-0">Convidar membro</h3>
-      <span class="text-muted">Sera gerado um link seguro de ativacao para compartilhar com o membro</span>
+      <span class="text-muted">O membro recebe um e-mail do JustaPro com um link seguro para criar a senha (vale por 7 dias)</span>
     </div>
     <button mat-icon-button class="btn-close" (click)="fechar()" [disabled]="enviando">
       <mat-icon>close</mat-icon>
@@ -54,7 +54,7 @@
     <button mat-flat-button class="btn-premium" (click)="enviar()" [disabled]="enviando">
       <mat-icon *ngIf="!enviando" style="margin-right: 4px">send</mat-icon>
       <mat-spinner *ngIf="enviando" diameter="18" style="margin-right: 8px"></mat-spinner>
-      {{ enviando ? 'Enviando...' : 'Gerar convite' }}
+      {{ enviando ? 'Enviando...' : 'Enviar convite' }}
     </button>
   </footer>
 </div>

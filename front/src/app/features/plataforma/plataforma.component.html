@@ -1,0 +1,158 @@
+<div class="pagina">
+  <button type="button" class="voltar" (click)="voltar()"><mat-icon>arrow_back</mat-icon> Voltar</button>
+
+  <header class="pagina-topo">
+    <div>
+      <span class="eyebrow">Administração da plataforma</span>
+      <h1 class="font-heading">Quem pode usar o JustaPro</h1>
+      <p>Veja todos os escritórios, libere ou bloqueie o acesso, estenda testes e acompanhe a equipe de cada um.</p>
+    </div>
+    <div class="acoes">
+      <button type="button" class="btn-ghost" (click)="carregar()"><mat-icon>refresh</mat-icon> Atualizar</button>
+      <button mat-flat-button class="btn-premium" type="button" (click)="novoAberto = !novoAberto"><mat-icon>add_business</mat-icon> Novo escritório</button>
+    </div>
+  </header>
+
+  @if (novoAberto) {
+    <section class="cartao card-glass" aria-labelledby="titulo-novo">
+      <h2 id="titulo-novo">Cadastrar escritório manualmente</h2>
+      <p class="sub">O responsável recebe um e-mail para criar a senha e começa com o teste grátis. Use para clientes que fecharam por fora do site.</p>
+      <div class="grade grade-2">
+        <label class="campo"><span>Nome do responsável</span><input type="text" [(ngModel)]="novo.nomeResponsavel" name="nr" maxlength="120" /></label>
+        <label class="campo"><span>Nome do escritório</span><input type="text" [(ngModel)]="novo.nomeEscritorio" name="ne" maxlength="120" /></label>
+        <label class="campo"><span>E-mail do responsável</span><input type="email" [(ngModel)]="novo.email" name="em" maxlength="200" /></label>
+        <label class="campo"><span>Plano inicial</span>
+          <select [(ngModel)]="novo.plano" name="pl">
+            <option value="SOLO">Solo (1 usuário)</option><option value="ESCRITORIO">Escritório (até 5)</option>
+            <option value="BANCA">Banca (até 15)</option><option value="GRANDE">Grande (até 50)</option>
+          </select>
+        </label>
+      </div>
+      <div class="acoes">
+        <button mat-flat-button class="btn-premium" type="button" (click)="criarEscritorio()" [disabled]="criando"><mat-icon>send</mat-icon>{{ criando ? 'Enviando…' : 'Criar e enviar convite' }}</button>
+      </div>
+    </section>
+  }
+
+  @if (linkManual) {
+    <div class="aviso-caixa">
+      <mat-icon>link</mat-icon>
+      <div class="link-manual"><span>O e-mail não pôde ser enviado. Envie este link ao responsável:</span><code>{{ linkManual }}</code>
+        <button type="button" class="btn-ghost" (click)="copiarLink()"><mat-icon>content_copy</mat-icon> Copiar</button></div>
+    </div>
+  }
+
+  @if (carregando) {
+    <div class="cartao card-glass vazio">Carregando…</div>
+  } @else if (erro) {
+    <div class="cartao card-glass vazio">{{ erro }}</div>
+  } @else {
+    @if (resumo) {
+      <section class="grade grade-4" aria-label="Resumo">
+        <div class="kpi card-glass"><span>Escritórios</span><strong>{{ resumo.totalEscritorios }}</strong></div>
+        <div class="kpi card-glass"><span>Em teste grátis</span><strong>{{ resumo.contagemPorStatus['TRIAL'] || 0 }}</strong></div>
+        <div class="kpi card-glass"><span>Assinaturas ativas</span><strong>{{ resumo.contagemPorStatus['ATIVO'] || 0 }}</strong></div>
+        <div class="kpi card-glass"><span>Bloqueados</span><strong [class.alerta]="resumo.comAcessoBloqueado > 0">{{ resumo.comAcessoBloqueado }}</strong></div>
+        <div class="kpi card-glass"><span>Usuários de equipe</span><strong>{{ resumo.totalUsuariosEquipe }}</strong></div>
+      </section>
+    }
+
+    <section class="cartao card-glass">
+      <div class="filtros">
+        <label class="campo busca"><span class="sr-only">Buscar</span><input type="search" [(ngModel)]="busca" name="busca" placeholder="Buscar por escritório ou e-mail" /></label>
+        <div class="alternador" role="radiogroup" aria-label="Filtrar por situação">
+          <button type="button" role="radio" [attr.aria-checked]="filtro === 'TODOS'" [class.ativo]="filtro === 'TODOS'" (click)="filtro = 'TODOS'">Todos</button>
+          <button type="button" role="radio" [attr.aria-checked]="filtro === 'LIBERADOS'" [class.ativo]="filtro === 'LIBERADOS'" (click)="filtro = 'LIBERADOS'">Liberados</button>
+          <button type="button" role="radio" [attr.aria-checked]="filtro === 'BLOQUEADOS'" [class.ativo]="filtro === 'BLOQUEADOS'" (click)="filtro = 'BLOQUEADOS'">Bloqueados</button>
+          <button type="button" role="radio" [attr.aria-checked]="filtro === 'TRIAL'" [class.ativo]="filtro === 'TRIAL'" (click)="filtro = 'TRIAL'">Em teste</button>
+        </div>
+      </div>
+
+      @if (!filtrados.length) {
+        <div class="vazio">Nenhum escritório encontrado.</div>
+      } @else {
+        <div class="tabela" role="table" aria-label="Escritórios">
+          <div class="linha cab" role="row"><span role="columnheader">Escritório</span><span role="columnheader">Situação</span><span role="columnheader">Plano</span><span role="columnheader">Equipe</span><span role="columnheader"></span></div>
+          @for (e of filtrados; track e.id) {
+            <div class="linha" role="row">
+              <span role="cell" class="nome"><strong>{{ e.nome }}</strong><small>{{ e.responsavelEmail || '—' }}</small></span>
+              <span role="cell"><span class="selo" [ngClass]="classeStatus(e)">{{ rotuloStatus(e.status) }}</span>
+                @if (e.status === 'TRIAL' && e.diasRestantesTeste != null) { <small class="dias">{{ e.diasRestantesTeste }} d</small> }</span>
+              <span role="cell">{{ e.plano || '—' }}</span>
+              <span role="cell">{{ e.equipeAtiva }}{{ e.limiteUsuarios ? ' / ' + e.limiteUsuarios : '' }}<small>{{ e.clientesPortal }} no portal</small></span>
+              <span role="cell" class="ultima"><button type="button" class="btn-ghost" (click)="abrir(e)">Gerenciar</button></span>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    @if (carregandoDetalhe) {
+      <div class="cartao card-glass vazio">Abrindo escritório…</div>
+    }
+
+    @if (detalhe) {
+      <section class="cartao card-glass" id="detalhe-escritorio" aria-labelledby="titulo-detalhe">
+        <div class="titulo-linha">
+          <div>
+            <h2 id="titulo-detalhe">{{ detalhe.nome }}</h2>
+            <p class="sub">{{ detalhe.responsavelEmail || 'Sem e-mail do responsável' }}
+              @if (detalhe.legado) { · conta antiga, ainda sem cadastro de assinatura }
+              @if (detalhe.ultimoPagamentoEm) { · último pagamento {{ detalhe.ultimoPagamentoEm | date: 'dd/MM/yyyy' }} }
+              @if (detalhe.aceiteTermos) { · aceitou os termos v{{ detalhe.aceiteTermos.versao }} em {{ detalhe.aceiteTermos.em | date: 'dd/MM/yyyy' }} }</p>
+          </div>
+          <button type="button" class="btn-ghost" (click)="fechar()"><mat-icon>close</mat-icon> Fechar</button>
+        </div>
+
+        <h3>Acesso e plano</h3>
+        <div class="grade grade-4">
+          <label class="campo"><span>Situação</span>
+            <select [(ngModel)]="edicao.status" name="st">
+              @if (detalhe.legado) { <option value="">Conta antiga (sem alteração)</option> }
+              @for (o of statusOpcoes; track o.valor) { <option [value]="o.valor">{{ o.rotulo }}</option> }
+            </select>
+          </label>
+          <label class="campo"><span>Plano</span>
+            <select [(ngModel)]="edicao.plano" name="pl2">
+              <option value="">—</option>
+              @for (p of planosOpcoes; track p) { <option [value]="p">{{ p }}</option> }
+            </select>
+          </label>
+          <label class="campo"><span>Limite de usuários</span><input type="number" min="1" max="1000" [(ngModel)]="edicao.limiteUsuarios" name="lim" /></label>
+          <label class="campo"><span>Estender teste (dias)</span><input type="number" min="1" max="90" [(ngModel)]="edicao.estenderTesteDias" name="ext" placeholder="Ex.: 7" /></label>
+        </div>
+        <label class="campo"><span>Nota interna (só você vê)</span><textarea [(ngModel)]="edicao.notaInterna" name="nota" maxlength="1000"></textarea></label>
+        <div class="acoes"><button mat-flat-button class="btn-premium" type="button" (click)="salvar()" [disabled]="salvando"><mat-icon>save</mat-icon>{{ salvando ? 'Salvando…' : 'Salvar alterações' }}</button></div>
+
+        <h3>Usuários</h3>
+        <div class="tabela" role="table" aria-label="Usuários do escritório">
+          @for (u of detalhe.usuarios; track u.uid) {
+            <div class="linha usuario" role="row">
+              <span role="cell" class="nome"><strong>{{ u.nome || '(sem nome)' }}</strong><small>{{ u.email }}</small></span>
+              <span role="cell"><span class="selo">{{ u.role === 'CLIENT' ? 'Cliente (portal)' : u.role }}</span></span>
+              <span role="cell"><span class="selo" [ngClass]="u.ativo ? 'selo-ok' : 'selo-erro'">{{ u.ativo ? 'Ativo' : 'Bloqueado' }}</span></span>
+              <span role="cell" class="ultima">
+                @if (u.ativo) { <button type="button" class="btn-ghost btn-perigo" (click)="alterarAcesso(u.uid, false)">Bloquear</button> }
+                @else { <button type="button" class="btn-ghost" (click)="alterarAcesso(u.uid, true)">Reativar</button> }
+              </span>
+            </div>
+          }
+        </div>
+
+        @if (detalhe.convitesPendentes.length) {
+          <h3>Convites pendentes</h3>
+          <div class="tabela" role="table" aria-label="Convites pendentes">
+            @for (c of detalhe.convitesPendentes; track c.id) {
+              <div class="linha usuario" role="row">
+                <span role="cell" class="nome"><strong>{{ c.nome }}</strong><small>{{ c.email }}</small></span>
+                <span role="cell"><span class="selo selo-info">{{ c.role }}</span></span>
+                <span role="cell"><small>expira {{ c.expiresAt | date: 'dd/MM HH:mm' }}</small></span>
+                <span role="cell" class="ultima"><button type="button" class="btn-ghost" (click)="reenviar(c.id)">Reenviar</button></span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+</div>

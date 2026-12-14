@@ -648,7 +648,7 @@ export class DetalhesProcessoComponent implements OnInit {
       await this.documentGenerator.download(template, this.clienteDetalhe, this.auth.currentUser, {
         localAssinatura:
           this.clienteDetalhe.cidade || this.processo.localCompromisso || 'Cidade',
-        referenciaProcesso: this.processo.id || this.processo.tipo,
+        referenciaProcesso: this.processo.numeroCnj || '',
         objetoContrato: this.orcamentoForm.descricaoServico.trim() || this.processo.tipo,
         contratoValor: this.orcamentoForm.valor.trim(),
         contratoValorExtenso: ''
@@ -810,7 +810,7 @@ export class DetalhesProcessoComponent implements OnInit {
       await this.documentGenerator.download(this.contratoTemplate, this.clienteDetalhe, this.auth.currentUser, {
         localAssinatura:
           this.clienteDetalhe.cidade || this.processo.localCompromisso || 'Cidade',
-        referenciaProcesso: this.processo.id || this.processo.tipo,
+        referenciaProcesso: this.processo.numeroCnj || '',
         objetoContrato: this.orcamentoForm.descricaoServico.trim() || this.processo.tipo,
         contratoValor: this.orcamentoForm.valor.trim(),
         contratoValorExtenso: ''

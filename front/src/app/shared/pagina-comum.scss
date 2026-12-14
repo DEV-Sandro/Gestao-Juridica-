@@ -1,0 +1,60 @@
+// Estilos compartilhados das páginas novas (assinatura, plataforma, portal do cliente).
+:host { display: block; min-height: 100vh; background: var(--bg-app); color: var(--text-main); }
+
+.pagina { width: min(1120px, 100%); margin: 0 auto; padding: 24px 16px 56px; display: grid; gap: 20px; }
+
+.pagina-topo {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  h1 { margin: 4px 0 6px; font-size: clamp(1.6rem, 3.4vw, 2.2rem); letter-spacing: -0.02em; }
+  p { margin: 0; color: var(--text-muted); max-width: 640px; line-height: 1.6; }
+}
+
+.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand-primary); }
+
+.voltar { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); text-decoration: none; font-weight: 700; font-size: 14px; background: none; border: 0; cursor: pointer; padding: 0; }
+.voltar:hover { color: var(--brand-primary); }
+
+.cartao { padding: 22px; display: grid; gap: 16px; }
+.cartao h2 { margin: 0; font-size: 1.15rem; }
+.cartao .sub { margin: -8px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.55; }
+
+.grade { display: grid; gap: 14px; }
+.grade-2 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.grade-3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.grade-4 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+
+.campo { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+.campo > span:first-child { color: var(--text-main); }
+.campo input, .campo select, .campo textarea {
+  width: 100%; box-sizing: border-box; min-height: 46px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 10px;
+  background: var(--bg-surface); color: var(--text-main); font: inherit; font-weight: 500;
+}
+.campo textarea { min-height: 84px; resize: vertical; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { outline: 0; border-color: var(--brand-primary); box-shadow: var(--focus-glow); }
+.campo small { font-weight: 500; color: var(--text-muted); }
+
+.btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: 9px;
+  border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-main); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none;
+}
+.btn-ghost:hover:not(:disabled) { background: var(--surface-soft); }
+.btn-ghost:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-perigo { color: var(--status-overdue); border-color: var(--status-overdue); }
+
+.selo {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+  background: var(--surface-strong); color: var(--text-main); white-space: nowrap;
+}
+.selo-ok { background: color-mix(in srgb, var(--status-complete) 16%, transparent); color: var(--status-complete); }
+.selo-aviso { background: color-mix(in srgb, var(--status-urgent) 18%, transparent); color: var(--status-urgent); }
+.selo-erro { background: color-mix(in srgb, var(--status-overdue) 15%, transparent); color: var(--status-overdue); }
+.selo-info { background: color-mix(in srgb, var(--status-progress) 15%, transparent); color: var(--status-progress); }
+
+.vazio { padding: 28px; text-align: center; color: var(--text-muted); }
+.aviso-caixa { display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 14px; line-height: 1.55; }
+.aviso-caixa mat-icon { flex: 0 0 auto; color: var(--brand-primary); }
+
+.acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.money { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) { .pagina { padding: 16px 12px 48px; } .cartao { padding: 16px; } }

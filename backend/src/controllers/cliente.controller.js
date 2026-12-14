@@ -1,4 +1,5 @@
 const clienteService = require('../services/cliente.service');
+const conviteService = require('../services/convite.service');
 
 async function listarClientes(req, res, next) {
   try {
@@ -39,7 +40,17 @@ async function arquivarCliente(req, res, next) {
   }
 }
 
+async function convidarPortal(req, res, next) {
+  try {
+    const resultado = await conviteService.convidarClientePortal(req.user, req.params.id);
+    res.status(201).json(resultado);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
+  convidarPortal,
   listarClientes,
   criarCliente,
   atualizarCliente,

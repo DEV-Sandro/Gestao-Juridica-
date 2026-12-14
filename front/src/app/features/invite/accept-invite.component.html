@@ -6,12 +6,9 @@
     </a>
 
     <div class="invite-header">
-      <span class="eyebrow">Convite de equipe</span>
-      <h1 class="font-heading">Finalize sua conta no JustaPro</h1>
-      <p>
-        Conclua a criacao da senha e confirme seus dados basicos para entrar no workspace
-        juridico.
-      </p>
+      <span class="eyebrow">{{ ehCliente ? 'Portal do cliente' : summary?.tipo === 'NOVO_ESCRITORIO' ? 'Novo escritório' : 'Convite de equipe' }}</span>
+      <h1 class="font-heading">{{ titulo }}</h1>
+      <p>{{ subtitulo }}</p>
     </div>
 
     <div class="invite-loading" *ngIf="carregando">
@@ -23,16 +20,8 @@
       <div class="invite-status status-success" *ngIf="summary?.canAccept">
         <mat-icon>verified_user</mat-icon>
         <div>
-          <strong>Convite valido</strong>
+          <strong>Convite válido</strong>
           <span>{{ summary?.email }} • expira em {{ summary?.expiresAt | date: 'dd/MM/yyyy HH:mm' }}</span>
-        </div>
-      </div>
-
-      <div class="invite-status status-warning" *ngIf="!token && summary?.status === 'PENDING'">
-        <mat-icon>mail_outline</mat-icon>
-        <div>
-          <strong>Convite identificado para {{ emailPendente }}</strong>
-          <span>Por seguranca, precisamos do link do convite enviado ao e-mail para concluir a conta.</span>
         </div>
       </div>
 
@@ -40,27 +29,35 @@
         <mat-icon>schedule</mat-icon>
         <div>
           <strong>Convite expirado</strong>
-          <span>Solicite um novo convite ao administrador do escritorio.</span>
+          <span>Peça um novo convite ao administrador do escritório.</span>
         </div>
       </div>
 
       <div class="invite-status status-error" *ngIf="summary?.status === 'INVALID'">
         <mat-icon>error_outline</mat-icon>
         <div>
-          <strong>Convite invalido</strong>
-          <span>Confira o link recebido ou solicite um novo convite.</span>
+          <strong>Convite inválido</strong>
+          <span>Confira o link recebido no e-mail ou peça um novo convite.</span>
         </div>
       </div>
 
       <div class="invite-status status-info" *ngIf="summary?.status === 'ACCEPTED'">
         <mat-icon>task_alt</mat-icon>
         <div>
-          <strong>Convite ja utilizado</strong>
-          <span>Esta conta ja foi ativada. Entre pelo login normal.</span>
+          <strong>Convite já utilizado</strong>
+          <span>Esta conta já foi ativada. Entre pelo login normal.</span>
         </div>
       </div>
 
-      <div class="paste-box" *ngIf="!token && summary?.status === 'PENDING'">
+      <div class="invite-status status-info" *ngIf="!token && !summary">
+        <mat-icon>mail_outline</mat-icon>
+        <div>
+          <strong>Abra o link do e-mail de convite</strong>
+          <span>O link só chega por e-mail. Se preferir, cole-o abaixo.</span>
+        </div>
+      </div>
+
+      <div class="paste-box" *ngIf="!token">
         <mat-form-field appearance="outline">
           <mat-label>Link completo do convite</mat-label>
           <mat-icon matPrefix>link</mat-icon>
@@ -91,13 +88,13 @@
             <input matInput [(ngModel)]="telefone" name="telefone" />
           </mat-form-field>
 
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" *ngIf="!ehCliente">
             <mat-label>Cargo</mat-label>
             <mat-icon matPrefix>work</mat-icon>
             <input matInput [(ngModel)]="cargo" name="cargo" />
           </mat-form-field>
 
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" *ngIf="!ehCliente">
             <mat-label>OAB</mat-label>
             <mat-icon matPrefix>verified</mat-icon>
             <input matInput [(ngModel)]="oab" name="oab" />
@@ -108,7 +105,7 @@
           <mat-form-field appearance="outline">
             <mat-label>Criar senha</mat-label>
             <mat-icon matPrefix>lock</mat-icon>
-            <input matInput type="password" [(ngModel)]="password" name="password" required />
+            <input matInput type="password" [(ngModel)]="password" name="password" autocomplete="new-password" required />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
@@ -124,10 +121,9 @@
           </mat-form-field>
         </div>
 
-        <div class="password-hint">
-          A senha deve ter pelo menos 8 caracteres, com letra maiuscula, minuscula, numero e
-          caractere especial.
-        </div>
+        <ul class="password-rules" aria-label="Regras da senha">
+          <li *ngFor="let r of regras" [class.ok]="r.ok"><mat-icon aria-hidden="true">{{ r.ok ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>{{ r.texto }}</li>
+        </ul>
 
         <button mat-flat-button class="btn-premium" type="submit" [disabled]="salvando">
           <mat-spinner *ngIf="salvando" diameter="18"></mat-spinner>

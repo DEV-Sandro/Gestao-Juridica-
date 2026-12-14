@@ -1,0 +1,161 @@
+<div class="pagina">
+  <button type="button" class="voltar" (click)="voltar()"><mat-icon>arrow_back</mat-icon> Voltar</button>
+
+  <header class="pagina-topo">
+    <div>
+      <span class="eyebrow">Conta do escritório</span>
+      <h1 class="font-heading">Assinatura e plano</h1>
+      <p>Veja a situação do seu acesso, escolha o plano do escritório e configure como seus clientes pagam você.</p>
+    </div>
+  </header>
+
+  @if (carregando) {
+    <div class="cartao card-glass vazio">Carregando…</div>
+  } @else if (erro) {
+    <div class="cartao card-glass vazio">{{ erro }}</div>
+  } @else if (conta) {
+    <section class="cartao card-glass" aria-labelledby="titulo-situacao">
+      <h2 id="titulo-situacao">Situação atual</h2>
+      <div class="grade grade-4">
+        <div class="info"><span>Status</span><strong><span class="selo" [ngClass]="statusClasse">{{ statusRotulo }}</span></strong></div>
+        <div class="info"><span>Plano</span><strong>{{ conta.planoNome || '—' }}</strong></div>
+        <div class="info"><span>Usuários da equipe</span><strong>{{ vagasTexto }}</strong></div>
+        @if (conta.status === 'TRIAL' && conta.diasRestantesTeste != null) {
+          <div class="info"><span>Teste grátis</span><strong>{{ conta.diasRestantesTeste }} dia(s) restantes</strong></div>
+        }
+        @if (conta.ciclo) {
+          <div class="info"><span>Cobrança</span><strong>{{ conta.ciclo === 'ANUAL' ? 'Anual' : 'Mensal' }}</strong></div>
+        }
+      </div>
+      @if (conta.motivo) {
+        <div class="aviso-caixa"><mat-icon>info</mat-icon><span>{{ conta.motivo }}</span></div>
+      }
+      <p class="nota">Seus clientes finais (acesso ao portal de pagamentos) <strong>não contam</strong> como usuários do plano.</p>
+    </section>
+
+    @if (!ehAdmin) {
+      <section class="cartao card-glass">
+        <h2>Quem cuida da assinatura</h2>
+        <p class="sub">Somente o administrador do escritório pode escolher ou alterar o plano. Fale com ele para regularizar o acesso.</p>
+      </section>
+    } @else {
+      @if (cobrancaAgendada && conta.cobrancaAutomatica; as cobranca) {
+        <section class="cartao card-glass destaque" aria-labelledby="titulo-agendada">
+          <h2 id="titulo-agendada">Cobrança automática agendada</h2>
+          <p class="sub">Seu cartão ({{ cartaoTexto }}) foi validado e <strong>nada foi cobrado até agora</strong>. Em <strong>{{ dataCobrancaTexto }}</strong> o plano <strong>{{ cobranca.planoNome }}</strong> será cobrado automaticamente: <strong>{{ cobranca.valor | currency: 'BRL' }}</strong> ({{ cobranca.ciclo === 'ANUAL' ? 'anual' : 'mensal' }}).</p>
+          @if (!confirmandoCancelamento) {
+            <div class="acoes">
+              <button type="button" class="btn-sec" (click)="confirmandoCancelamento = true"><mat-icon>event_busy</mat-icon> Cancelar a cobrança automática</button>
+              <span class="nota">Você mantém o acesso até o fim do teste. Depois dele, será preciso escolher um plano para continuar.</span>
+            </div>
+          } @else {
+            <div class="aviso-caixa"><mat-icon>help_outline</mat-icon><span>Cancelar agora? Seu cartão não será cobrado.</span></div>
+            <div class="acoes">
+              <button type="button" class="btn-sec" (click)="cancelarCobranca()" [disabled]="cancelando">{{ cancelando ? 'Cancelando…' : 'Sim, cancelar cobrança' }}</button>
+              <button type="button" class="btn-sec" (click)="confirmandoCancelamento = false" [disabled]="cancelando">Manter</button>
+            </div>
+          }
+        </section>
+      }
+      @if (cobrancaCancelada) {
+        <section class="cartao card-glass">
+          <h2>Cobrança automática cancelada</h2>
+          <p class="sub">Seu cartão não será cobrado. Você continua com acesso até o fim do teste; para seguir usando depois, escolha um plano abaixo.</p>
+        </section>
+      }
+      @if (conta.cobrancaAutomatica?.ultimaFalha && conta.status !== 'ATIVO') {
+        <section class="cartao card-glass destaque">
+          <h2>Não conseguimos cobrar o cartão</h2>
+          <p class="sub">A cobrança no cartão cadastrado foi recusada. Escolha um plano abaixo e pague por Pix, boleto ou outro cartão para continuar.</p>
+        </section>
+      }
+
+      @if (linkFatura && conta.assinaturaPendente) {
+        <section class="cartao card-glass destaque">
+          <h2>Cobrança aguardando pagamento</h2>
+          <p class="sub">Assim que o pagamento for confirmado, o acesso é liberado automaticamente (PIX costuma confirmar em minutos).</p>
+          <div class="acoes"><a class="btn-premium" [href]="linkFatura" target="_blank" rel="noopener noreferrer"><mat-icon>open_in_new</mat-icon> Abrir cobrança</a></div>
+        </section>
+      }
+
+      @if (!cobrancaAgendada) {
+      <section class="cartao card-glass" aria-labelledby="titulo-planos">
+        <div class="titulo-linha">
+          <h2 id="titulo-planos">Escolha seu plano</h2>
+          <div class="alternador" role="radiogroup" aria-label="Ciclo de cobrança">
+            <button type="button" role="radio" [attr.aria-checked]="ciclo === 'MENSAL'" [class.ativo]="ciclo === 'MENSAL'" (click)="ciclo = 'MENSAL'">Mensal</button>
+            <button type="button" role="radio" [attr.aria-checked]="ciclo === 'ANUAL'" [class.ativo]="ciclo === 'ANUAL'" (click)="ciclo = 'ANUAL'">Anual <em>economize</em></button>
+          </div>
+        </div>
+
+        <div class="planos">
+          @for (plano of planos; track plano.id) {
+            <label class="plano" [class.escolhido]="planoEscolhido === plano.id" [class.indisponivel]="plano.mensal == null">
+              @if (plano.mensal != null) {
+                <input type="radio" name="plano" [value]="plano.id" [(ngModel)]="planoEscolhido" />
+              }
+              <strong>{{ plano.nome }}</strong>
+              <span class="plano-desc">{{ plano.descricao }}</span>
+              @if (plano.mensal != null) {
+                <span class="plano-preco money">{{ preco(plano) | currency: 'BRL' }}<small>/{{ ciclo === 'ANUAL' ? 'ano' : 'mês' }}</small></span>
+                @if (ciclo === 'ANUAL') {
+                  <span class="plano-nota">≈ {{ precoMensalEquivalente(plano) | currency: 'BRL' }}/mês · economiza {{ economiaAnual(plano) | currency: 'BRL' }}</span>
+                }
+              } @else {
+                <span class="plano-preco">Sob consulta</span>
+                <span class="plano-nota">Mais de 15 usuários. Fale com o suporte.</span>
+              }
+            </label>
+          }
+        </div>
+
+        <div class="grade grade-3">
+          <label class="campo">
+            <span>CPF ou CNPJ do titular da cobrança</span>
+            <input type="text" inputmode="numeric" [(ngModel)]="cpfCnpj" name="cpfCnpj" autocomplete="off" placeholder="Somente números" />
+          </label>
+          <label class="campo">
+            <span>Forma de pagamento</span>
+            <select [(ngModel)]="formaPagamento" name="forma">
+              <option value="UNDEFINED">Escolher na hora de pagar</option>
+              <option value="PIX">PIX</option>
+              <option value="BOLETO">Boleto</option>
+              <option value="CREDIT_CARD">Cartão de crédito</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="acoes">
+          <button mat-flat-button class="btn-premium" type="button" (click)="assinar()" [disabled]="processando || !conta.cobrancaConfigurada">
+            <mat-icon>lock</mat-icon>{{ processando ? 'Gerando cobrança…' : 'Assinar e pagar' }}
+          </button>
+          <span class="nota">Pagamento processado pelo Asaas. Você pode cancelar quando quiser (veja a <a href="/politica-de-reembolso">política de reembolso</a>).</span>
+        </div>
+        @if (!conta.cobrancaConfigurada) {
+          <div class="aviso-caixa"><mat-icon>construction</mat-icon><span>O pagamento online ainda não foi ativado nesta instalação. Fale com o suporte para contratar.</span></div>
+        }
+      </section>
+      }
+
+      <section class="cartao card-glass" aria-labelledby="titulo-escritorio">
+        <h2 id="titulo-escritorio">Dados do escritório e como seus clientes pagam</h2>
+        <p class="sub">Estas informações aparecem para o cliente na tela de pagamentos, ao lado das parcelas. Não é uma integração bancária: o cliente paga direto para você e avisa pelo sistema.</p>
+        <div class="grade grade-2">
+          <label class="campo"><span>Nome do escritório</span><input type="text" [(ngModel)]="nomeEscritorio" name="nomeEsc" maxlength="120" /></label>
+          <label class="campo"><span>Beneficiário (quem recebe)</span><input type="text" [(ngModel)]="pagamento.beneficiario" name="benef" maxlength="120" placeholder="Nome ou razão social" /></label>
+          <label class="campo"><span>Tipo da chave PIX</span>
+            <select [(ngModel)]="pagamento.pixTipo" name="pixTipo">
+              <option [ngValue]="null">—</option>
+              <option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option>
+              <option value="TELEFONE">Telefone</option><option value="ALEATORIA">Chave aleatória</option>
+            </select>
+          </label>
+          <label class="campo"><span>Chave PIX</span><input type="text" [(ngModel)]="pagamento.pixChave" name="pixChave" maxlength="140" autocomplete="off" /></label>
+          <label class="campo"><span>Link de pagamento (opcional)</span><input type="url" [(ngModel)]="pagamento.linkPagamento" name="link" maxlength="500" placeholder="https://" /><small>Ex.: link de cobrança do seu banco ou Mercado Pago.</small></label>
+          <label class="campo"><span>Instruções para o cliente (opcional)</span><textarea [(ngModel)]="pagamento.instrucoes" name="instr" maxlength="600" placeholder="Ex.: envie o comprovante pelo WhatsApp…"></textarea></label>
+        </div>
+        <div class="acoes"><button mat-flat-button class="btn-premium" type="button" (click)="salvarEscritorio()" [disabled]="salvandoEscritorio"><mat-icon>save</mat-icon>{{ salvandoEscritorio ? 'Salvando…' : 'Salvar' }}</button></div>
+      </section>
+    }
+  }
+</div>

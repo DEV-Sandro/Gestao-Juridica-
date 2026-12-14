@@ -25,6 +25,17 @@ async function listarTodos() {
   return snapshot.docs.map((doc) => ({ uid: doc.id, ...doc.data() }));
 }
 
+async function listarPorEscritorio(escritorioId) {
+  if (!escritorioId) return [];
+  const snapshot = await db.collection(COLLECTION).where('escritorioId', '==', escritorioId).get();
+  return snapshot.docs.map((doc) => ({ uid: doc.id, ...doc.data() }));
+}
+
+async function listarTodosIncluindoInativos() {
+  const snapshot = await db.collection(COLLECTION).get();
+  return snapshot.docs.map((doc) => ({ uid: doc.id, ...doc.data() }));
+}
+
 async function desativar(uid) {
   await db.collection(COLLECTION).doc(uid).update({
     ativo: false,
@@ -37,5 +48,7 @@ module.exports = {
   criarOuAtualizar,
   atualizar,
   listarTodos,
+  listarPorEscritorio,
+  listarTodosIncluindoInativos,
   desativar
 };

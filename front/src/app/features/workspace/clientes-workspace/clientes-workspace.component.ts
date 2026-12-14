@@ -44,7 +44,7 @@ const FORM_VAZIO: ClientePayload = {
     MatSnackBarModule
   ],
   templateUrl: './clientes-workspace.component.html',
-  styleUrls: ['./clientes-workspace.component.scss']
+  styleUrls: ['../../../shared/workspace-comum.scss', './clientes-workspace.component.scss']
 })
 export class ClientesWorkspaceComponent implements OnInit, OnDestroy {
   readonly clientesPorPagina = 15;
@@ -319,6 +319,37 @@ export class ClientesWorkspaceComponent implements OnInit, OnDestroy {
         this.salvando = false;
         this.snack.open(error?.error?.mensagem || 'Nao foi possivel salvar o cliente.', 'Fechar', {
           duration: 4000,
+          panelClass: ['snack-error']
+        });
+      }
+    });
+  }
+
+  convidandoPortal = false;
+  linkPortalManual = '';
+
+  get clienteSelecionado(): ClienteRecord | undefined {
+    return this.clientes.find((cliente) => cliente.id === this.clienteSelecionadoId);
+  }
+
+  get podeLiberarPortal(): boolean {
+    return this.authService.currentUser?.role === 'ADMIN';
+  }
+
+  liberarPortal(): void {
+    if (!this.clienteSelecionadoId) return;
+    this.convidandoPortal = true;
+    this.linkPortalManual = '';
+    this.authService.convidarClienteParaPortal(this.clienteSelecionadoId).subscribe({
+      next: (resposta) => {
+        this.convidandoPortal = false;
+        this.linkPortalManual = resposta.acceptUrl || '';
+        this.snack.open(resposta.mensagem, 'OK', { duration: 4800, panelClass: [resposta.emailEnviado ? 'snack-success' : 'snack-error'] });
+      },
+      error: (error) => {
+        this.convidandoPortal = false;
+        this.snack.open(error?.error?.mensagem || 'Nao foi possivel enviar o convite do portal.', 'Fechar', {
+          duration: 4600,
           panelClass: ['snack-error']
         });
       }

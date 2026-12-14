@@ -1,60 +1,123 @@
-<div style="padding: 30px; max-width: 600px; margin: auto; font-family: Roboto, sans-serif;">
-  
-  <div style="text-align: center; margin-bottom: 30px;">
-    <h1 style="color: #00796b;">👋 Olá, Cliente</h1>
-    <p style="color: #666;">Bem-vindo ao AdvogaFlow.</p>
-  </div>
+<div class="portal">
+  <header class="portal-topo">
+    <div class="marca"><img src="assets/justapro-mark.svg" alt="" /><div><strong>{{ resumo?.escritorioNome || 'Meus pagamentos' }}</strong><span>Portal do cliente</span></div></div>
+    <div class="topo-acoes">
+      <button type="button" class="icone" (click)="alternarTema()" [attr.aria-label]="temaAtual === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'"><mat-icon>{{ temaAtual === 'light' ? 'dark_mode' : 'light_mode' }}</mat-icon></button>
+      <button type="button" class="sair" (click)="sair()"><mat-icon>logout</mat-icon> Sair</button>
+    </div>
+  </header>
 
-  <button *ngIf="!mostraFormulario" 
-          mat-raised-button color="primary" 
-          (click)="mostraFormulario = true"
-          style="width: 100%; height: 50px; font-size: 16px; margin-bottom: 20px;">
-    📝 NOVA SOLICITAÇÃO JURÍDICA
-  </button>
+  <main class="portal-corpo">
+    <div class="saudacao">
+      <span class="eyebrow">Olá{{ nome ? ', ' + nome : '' }}</span>
+      <h1 class="font-heading">Seus pagamentos</h1>
+      <p>Acompanhe o que já foi pago, o que falta e as datas de vencimento.</p>
+    </div>
 
-  <mat-card *ngIf="mostraFormulario" style="margin-bottom: 30px; border: 1px solid #00796b;">
-    <mat-card-header>
-      <mat-card-title>Qual sua necessidade?</mat-card-title>
-    </mat-card-header>
-    <mat-card-content style="display: flex; flex-direction: column; gap: 10px; padding-top: 15px;">
-      
-      <mat-form-field appearance="outline">
-        <mat-label>Tipo (ex: Pensão, Contrato)</mat-label>
-        <input matInput [(ngModel)]="novoTipo">
-      </mat-form-field>
+    @if (carregando) {
+      <div class="vazio card-glass">Carregando…</div>
+    } @else if (erro) {
+      <div class="vazio card-glass"><mat-icon>error_outline</mat-icon><p>{{ erro }}</p><button type="button" class="btn-ghost" (click)="carregar()">Tentar de novo</button></div>
+    } @else if (resumo && !resumo.vinculado) {
+      <div class="vazio card-glass"><mat-icon>link_off</mat-icon><p>Seu acesso ainda não está ligado a um cadastro de cliente. Peça ao escritório para refazer o convite.</p></div>
+    } @else if (resumo && !resumo.acordos.length) {
+      <div class="vazio card-glass"><mat-icon>receipt_long</mat-icon><p>Nenhum pagamento registrado por enquanto. Quando o escritório cadastrar honorários ou parcelas, eles aparecem aqui.</p></div>
+    } @else if (resumo) {
+      <section class="kpis" aria-label="Resumo">
+        <div class="kpi card-glass"><span>Em aberto</span><strong class="money">{{ resumo.totais.emAberto | currency: 'BRL' }}</strong></div>
+        <div class="kpi card-glass" [class.alerta]="resumo.totais.atrasado > 0"><span>Em atraso</span><strong class="money">{{ resumo.totais.atrasado | currency: 'BRL' }}</strong></div>
+        <div class="kpi card-glass"><span>Já pago</span><strong class="money ok">{{ resumo.totais.pago | currency: 'BRL' }}</strong></div>
+      </section>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Detalhes (Opcional)</mat-label>
-        <textarea matInput [(ngModel)]="novoDescricao" rows="3"></textarea>
-      </mat-form-field>
+      @if (resumo.proximaParcela; as prox) {
+        <section class="proxima card-glass" [class.atrasada]="prox.status === 'ATRASADO'">
+          <div>
+            <span class="eyebrow">{{ prox.status === 'ATRASADO' ? 'Parcela em atraso' : 'Próxima parcela' }}</span>
+            <h2>{{ prox.descricao }}</h2>
+            <p><strong class="money">{{ prox.valor | currency: 'BRL' }}</strong> · {{ prox.vencimento | date: 'dd/MM/yyyy' }} <em>({{ textoPrazo(prox.vencimento) }})</em></p>
+          </div>
+          <button mat-flat-button class="btn-premium" type="button" (click)="abrirProxima()"><mat-icon>payments</mat-icon> Pagar</button>
+        </section>
+      }
 
-      <div style="display: flex; gap: 10px;">
-        <button mat-raised-button color="primary" (click)="enviarSolicitacao()" style="flex: 1;">ENVIAR PARA ADVOGADO</button>
-        <button mat-button color="warn" (click)="mostraFormulario = false">Cancelar</button>
+      <section class="acordos" aria-label="Acordos e parcelas">
+        @for (a of resumo.acordos; track a.id) {
+          <article class="acordo card-glass" [class.quitado]="a.quitado">
+            <button type="button" class="acordo-cab" (click)="alternar(a)" [attr.aria-expanded]="expandidos.has(a.id)" [attr.aria-controls]="'parc-' + a.id">
+              <div class="acordo-titulo">
+                <strong>{{ a.descricao }}</strong>
+                @if (a.processoTitulo) { <small>{{ a.processoTitulo }}</small> }
+              </div>
+              <div class="acordo-numeros">
+                @if (a.quitado) { <span class="selo ok">Quitado</span> }
+                @else { <span class="money"><small>Falta</small> {{ a.valorRestante | currency: 'BRL' }}</span> }
+                <span class="progresso-texto">{{ a.parcelasPagas }} de {{ a.totalParcelas }} pagas</span>
+              </div>
+              <mat-icon aria-hidden="true">{{ expandidos.has(a.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
+            </button>
+            <div class="barra" role="progressbar" [attr.aria-valuenow]="percentual(a)" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Progresso de ' + a.descricao"><span [style.width.%]="percentual(a)"></span></div>
+            <p class="acordo-resumo">
+              @if (!a.quitado) { {{ a.parcelasRestantes }} parcela(s) restante(s) · }
+              pago {{ a.valorPago | currency: 'BRL' }} de {{ a.valorTotal | currency: 'BRL' }}
+              @if (a.parcelasAtrasadas) { · <strong class="txt-erro">{{ a.parcelasAtrasadas }} em atraso</strong> }
+            </p>
+
+            @if (expandidos.has(a.id)) {
+              <div class="parcelas" [id]="'parc-' + a.id" role="table" [attr.aria-label]="'Parcelas de ' + a.descricao">
+                @for (p of a.parcelas; track p.id) {
+                  <div class="parcela" role="row">
+                    <span class="num" role="cell">{{ p.numero }}/{{ a.totalParcelas }}</span>
+                    <span role="cell">{{ p.vencimento | date: 'dd/MM/yyyy' }}</span>
+                    <span class="money" role="cell">{{ p.valor | currency: 'BRL' }}</span>
+                    <span role="cell"><span class="selo" [ngClass]="classeStatus(p.status)">{{ rotuloStatus(p.status) }}</span>
+                      @if (p.status === 'PAGO' && p.pagoEm) { <small>em {{ p.pagoEm | date: 'dd/MM/yyyy' }}</small> }
+                      @if (p.status !== 'PAGO' && p.pagamentoInformadoEm) { <small>aviso enviado em {{ p.pagamentoInformadoEm | date: 'dd/MM' }}</small> }</span>
+                    <span class="acao" role="cell">
+                      @if (p.status === 'PENDENTE' || p.status === 'ATRASADO') {
+                        <button type="button" class="btn-ghost" (click)="abrirPagamento(a, p)">Pagar</button>
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </article>
+        }
+      </section>
+
+      <p class="rodape-nota">Dúvidas sobre valores ou prazos? Fale diretamente com o seu escritório. O pagamento é feito ao escritório; o JustaPro apenas organiza e mostra o acompanhamento.</p>
+    }
+  </main>
+
+  @if (pagando; as parc) {
+    <div class="fundo" (click)="fecharPagamento()"></div>
+    <div class="modal card-glass" role="dialog" aria-modal="true" aria-labelledby="titulo-pagar">
+      <button type="button" class="fechar" (click)="fecharPagamento()" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+      <h2 id="titulo-pagar">Pagar parcela {{ parc.numero }}</h2>
+      <p class="modal-sub">{{ parc.descricao }} · vencimento {{ parc.vencimento | date: 'dd/MM/yyyy' }}</p>
+      <div class="valor money">{{ parc.valor | currency: 'BRL' }}</div>
+
+      @if (semFormaDePagar) {
+        <div class="aviso"><mat-icon>info</mat-icon><span>O escritório ainda não cadastrou os dados de pagamento aqui. Entre em contato com ele para combinar a forma de pagar.</span></div>
+      } @else {
+        @if (resumo?.pagamento?.pixChave) {
+          <div class="bloco">
+            <span class="rotulo">PIX{{ resumo?.pagamento?.pixTipo ? ' (' + resumo?.pagamento?.pixTipo + ')' : '' }}</span>
+            <code>{{ chavePix }}</code>
+            @if (resumo?.pagamento?.beneficiario) { <small>Beneficiário: {{ resumo?.pagamento?.beneficiario }}</small> }
+            <button type="button" class="btn-ghost" (click)="copiarPix()"><mat-icon>content_copy</mat-icon> Copiar chave</button>
+          </div>
+        }
+        @if (resumo?.pagamento?.linkPagamento) {
+          <a class="btn-premium" [href]="resumo?.pagamento?.linkPagamento" target="_blank" rel="noopener noreferrer"><mat-icon>open_in_new</mat-icon> Abrir link de pagamento</a>
+        }
+        @if (resumo?.pagamento?.instrucoes) { <p class="instrucoes">{{ resumo?.pagamento?.instrucoes }}</p> }
+      }
+
+      <div class="rodape-modal">
+        <p>Depois de pagar, avise o escritório. Ele confirma o recebimento e a parcela aparece como paga.</p>
+        <button mat-flat-button class="btn-premium" type="button" (click)="jaPaguei()" [disabled]="informando"><mat-icon>check_circle</mat-icon> {{ informando ? 'Enviando…' : 'Já paguei' }}</button>
       </div>
-
-    </mat-card-content>
-  </mat-card>
-
-  <h3 style="color: #444; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Meus Atendimentos</h3>
-
-  <div *ngIf="meusProcessos.length === 0" style="text-align: center; color: #999; margin-top: 20px;">
-    Você ainda não tem solicitações.
-  </div>
-
-  <mat-card *ngFor="let proc of meusProcessos" style="margin-bottom: 15px; border-left: 5px solid #009688;">
-    <mat-card-header>
-      <div mat-card-avatar style="background: #e0f2f1; color: #00796b; display: flex; align-items: center; justify-content: center; font-weight: bold;">⚖️</div>
-      <mat-card-title>{{ proc.tipo }}</mat-card-title>
-      <mat-card-subtitle>
-        Status: <strong>{{ proc.status }}</strong>
-      </mat-card-subtitle>
-    </mat-card-header>
-  </mat-card>
-
-  <div style="text-align: center; margin-top: 30px;">
-    <a routerLink="/ajuda" style="display: block; margin-bottom: 16px; color: var(--brand-primary); font-weight: 700;">Central de Ajuda</a>
-    <button mat-button color="warn" (click)="sair()">Sair do Sistema</button>
-  </div>
-
+    </div>
+  }
 </div>

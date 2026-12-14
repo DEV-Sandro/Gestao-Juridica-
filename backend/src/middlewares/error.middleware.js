@@ -39,6 +39,10 @@ function errorMiddleware(error, req, res, next) {
     return res.status(400).json({ mensagem: 'Confira os dados financeiros e tente novamente.' });
   }
 
+  if (error.message === 'PRAZO_NAO_CADASTRADO') {
+    return res.status(400).json({ mensagem: 'Cadastre a data do prazo antes de confirmá-la.' });
+  }
+
   if (error.message === 'ACESSO_NEGADO') {
     return res.status(403).json({
       mensagem: 'Acesso negado'
@@ -123,6 +127,62 @@ function errorMiddleware(error, req, res, next) {
   if (error.message === 'CONVITE_JA_UTILIZADO') {
     return res.status(409).json({
       mensagem: 'Este convite ja foi utilizado.'
+    });
+  }
+
+  if (error.message === 'LIMITE_USUARIOS') {
+    return res.status(409).json({
+      codigo: 'LIMITE_USUARIOS',
+      mensagem: `O plano do escritório permite até ${error.limite} usuário(s). Faça upgrade para convidar mais pessoas.`
+    });
+  }
+
+  if (error.message === 'ASSINATURA_INATIVA') {
+    return res.status(402).json({ codigo: 'ASSINATURA_INATIVA', mensagem: 'A assinatura do escritório não está ativa.' });
+  }
+
+  if (error.message === 'ASAAS_NAO_CONFIGURADO') {
+    return res.status(503).json({ mensagem: 'O pagamento online ainda não está disponível. Fale com o suporte.' });
+  }
+
+  if (error.message === 'ASAAS_FALHA') {
+    return res.status(502).json({ mensagem: 'Não foi possível falar com o provedor de pagamento agora. Tente novamente em instantes.' });
+  }
+
+  if (error.message === 'ASAAS_ERRO') {
+    const detalhe = Array.isArray(error.details) && error.details[0] ? error.details[0] : null;
+    return res.status(error.status >= 400 && error.status < 500 ? 400 : 502).json({
+      mensagem: detalhe || 'O provedor de pagamento não aceitou a solicitação. Confira os dados e tente novamente.'
+    });
+  }
+
+  if (error.message === 'ASSINATURA_JA_AGENDADA') {
+    return res.status(409).json({
+      mensagem: 'Seu teste já tem cobrança automática agendada no cartão. Não é preciso assinar de novo; se preferir não continuar, cancele a cobrança automática.'
+    });
+  }
+
+  if (error.message === 'COBRANCA_AUTOMATICA_INEXISTENTE') {
+    return res.status(404).json({ mensagem: 'Este escritório não tem cobrança automática para cancelar.' });
+  }
+
+  if (error.message === 'ASSINATURA_JA_ATIVA') {
+    return res.status(409).json({ mensagem: 'Este escritório já possui uma assinatura ativa.' });
+  }
+
+  if (error.message === 'ESCRITORIO_NAO_ENCONTRADO') {
+    return res.status(404).json({ mensagem: 'Escritório não encontrado.' });
+  }
+
+  if (error.message === 'CLIENTE_JA_TEM_ACESSO') {
+    return res.status(409).json({ mensagem: 'Este cliente já tem acesso ao portal.' });
+  }
+
+  if (
+    ['VALIDACAO_ASSINATURA', 'VALIDACAO_CONTRATACAO', 'VALIDACAO_PLATAFORMA', 'VALIDACAO_CONTA'].includes(error.message)
+  ) {
+    return res.status(400).json({
+      mensagem: Array.isArray(error.details) && error.details.length > 0 ? error.details[0] : 'Dados inválidos.'
     });
   }
 

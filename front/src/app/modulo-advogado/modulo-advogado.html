@@ -110,6 +110,16 @@
         <span>Equipe</span>
       </a>
 
+      <a class="nav-item" routerLink="/assinatura" [state]="{ returnTo: rotaAtual }" routerLinkActive="active" *ngIf="currentUser?.role === 'ADMIN'">
+        <mat-icon>workspace_premium</mat-icon>
+        <span>Assinatura</span>
+      </a>
+
+      <a class="nav-item" routerLink="/plataforma" [state]="{ returnTo: rotaAtual }" routerLinkActive="active" *ngIf="currentUser?.platformAdmin">
+        <mat-icon>admin_panel_settings</mat-icon>
+        <span>Painel da plataforma</span>
+      </a>
+
       <button type="button" class="nav-item text-danger" (click)="sair()">
         <mat-icon>logout</mat-icon>
         <span>Sair</span>
@@ -118,6 +128,7 @@
   </aside>
 
   <main class="jp-main">
+    <app-faixa-assinatura></app-faixa-assinatura>
     <header class="jp-topbar">
       <div class="topbar-copy">
         <span class="eyebrow">Operação jurídica</span>
@@ -170,6 +181,16 @@
           <button mat-menu-item type="button" routerLink="/equipe" [state]="{ returnTo: rotaAtual }" *ngIf="currentUser?.role === 'ADMIN'">
             <mat-icon>groups</mat-icon>
             Gestão da equipe
+          </button>
+
+          <button mat-menu-item type="button" routerLink="/assinatura" [state]="{ returnTo: rotaAtual }" *ngIf="currentUser?.role === 'ADMIN'">
+            <mat-icon>workspace_premium</mat-icon>
+            Assinatura
+          </button>
+
+          <button mat-menu-item type="button" routerLink="/plataforma" [state]="{ returnTo: rotaAtual }" *ngIf="currentUser?.platformAdmin">
+            <mat-icon>admin_panel_settings</mat-icon>
+            Painel da plataforma
           </button>
 
           <button mat-menu-item type="button" (click)="sair()">
@@ -260,38 +281,13 @@
       <a routerLink="/suporte" [state]="{ returnTo: rotaAtual }"><mat-icon>support_agent</mat-icon> Suporte</a>
       <a routerLink="/perfil" [state]="{ returnTo: rotaAtual }"><mat-icon>person</mat-icon> Meu perfil</a>
       <a routerLink="/equipe" [state]="{ returnTo: rotaAtual }" *ngIf="currentUser?.role === 'ADMIN'"><mat-icon>groups</mat-icon> Equipe</a>
+      <a routerLink="/assinatura" [state]="{ returnTo: rotaAtual }" *ngIf="currentUser?.role === 'ADMIN'"><mat-icon>workspace_premium</mat-icon> Assinatura</a>
+      <a routerLink="/plataforma" [state]="{ returnTo: rotaAtual }" *ngIf="currentUser?.platformAdmin"><mat-icon>admin_panel_settings</mat-icon> Painel da plataforma</a>
       <button type="button" (click)="sair()"><mat-icon>logout</mat-icon> Sair</button>
     </nav>
 
     <section class="jp-workspace" *ngIf="activeSidebarSection === 'dashboard'">
-      <section class="summary-banner card-glass" *ngIf="resumoDiario.visivel">
-        <div class="summary-copy">
-          <span class="eyebrow">Resumo automatico do dia</span>
-          <h2 class="font-heading">{{ resumoDiario.texto }}</h2>
-          <p>Os atalhos abaixo levam direto para a fila mais crítica.</p>
-        </div>
-
-        <div class="summary-actions">
-          <button mat-stroked-button type="button" *ngIf="resumoDiario.atrasados > 0" (click)="irParaProcessosAtrasados()">
-            <mat-icon>error</mat-icon>
-            {{ resumoDiario.atrasados }} atrasados
-          </button>
-
-          <button mat-stroked-button type="button" *ngIf="resumoDiario.urgentes > 0" (click)="irParaProcessosUrgentes()">
-            <mat-icon>priority_high</mat-icon>
-            {{ resumoDiario.urgentes }} urgentes
-          </button>
-
-          <button mat-stroked-button type="button" *ngIf="resumoDiario.hoje > 0" (click)="irParaVencimentosDeHoje()">
-            <mat-icon>today</mat-icon>
-            {{ resumoDiario.hoje }} vencem hoje
-          </button>
-
-          <button mat-flat-button class="btn-premium" type="button" (click)="fecharResumoDiario()">
-            Entendi
-          </button>
-        </div>
-      </section>
+      <app-assistente-central [nome]="currentUser?.displayName || null"></app-assistente-central>
 
       <section class="stats-grid">
         <button type="button" class="card-glass stat-card" *ngFor="let kpi of kpis" (click)="abrirKpi(kpi.filtro)" [attr.aria-label]="'Ver ' + kpi.titulo.toLowerCase() + ' na lista de processos'">

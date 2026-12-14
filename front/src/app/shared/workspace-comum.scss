@@ -1,0 +1,54 @@
+// Padrão visual único das telas internas do advogado: mesmo cabeçalho, cartões, botões, abas e caixas de ajuda.
+.ws-page { display: flex; flex-direction: column; gap: 20px; }
+
+.ws-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.ws-head h2 { margin: 0 0 6px; font-size: clamp(1.4rem, 2.4vw, 1.85rem); letter-spacing: -0.01em; }
+.ws-head p { margin: 0; color: var(--text-muted); max-width: 680px; line-height: 1.55; }
+.ws-head-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.ws-card { padding: clamp(18px, 2.5vw, 26px); display: flex; flex-direction: column; gap: 16px; }
+.ws-card > h3, .ws-card-title { margin: 0; font-size: 1.1rem; }
+.ws-sub { margin: -8px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.55; }
+
+.ws-btn, .ws-btn-sec, .ws-btn-danger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px;
+  border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.ws-btn { border: 0; color: #fff; background: var(--brand-gradient, var(--brand-primary)); }
+.ws-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.ws-btn-sec { border: 1px solid var(--border-strong); color: var(--text-main); background: var(--bg-surface); }
+.ws-btn-sec:hover:not(:disabled) { background: var(--surface-soft); }
+.ws-btn-danger { border: 1px solid var(--status-overdue); color: var(--status-overdue); background: transparent; }
+.ws-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--status-overdue) 10%, transparent); }
+.ws-btn:disabled, .ws-btn-sec:disabled, .ws-btn-danger:disabled { opacity: .5; cursor: not-allowed; }
+.ws-btn:focus-visible, .ws-btn-sec:focus-visible, .ws-btn-danger:focus-visible { outline: 3px solid var(--brand-primary); outline-offset: 2px; }
+.ws-btn mat-icon, .ws-btn-sec mat-icon, .ws-btn-danger mat-icon { width: 20px; height: 20px; font-size: 20px; }
+
+.ws-field { display: grid; gap: 6px; font-size: 14px; font-weight: 700; color: var(--text-main); }
+.ws-field input, .ws-field select, .ws-field textarea {
+  width: 100%; box-sizing: border-box; min-height: 46px; padding: 10px 13px; border: 1px solid var(--border-strong);
+  border-radius: 11px; background: var(--bg-surface); color: var(--text-main); font: inherit; font-weight: 500;
+}
+.ws-field input:focus-visible, .ws-field select:focus-visible, .ws-field textarea:focus-visible { outline: 3px solid var(--brand-primary); outline-offset: 1px; }
+.ws-field small { color: var(--text-muted); font-weight: 400; }
+.ws-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+
+.ws-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ws-tabs button { min-height: 46px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg-surface); color: var(--text-main); font: inherit; font-weight: 700; cursor: pointer; }
+.ws-tabs button.active { color: var(--brand-primary); background: color-mix(in srgb, var(--brand-primary) 10%, var(--bg-surface)); border-color: var(--brand-primary); }
+
+.ws-tip { display: flex; gap: 12px; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--brand-primary) 7%, var(--bg-surface)); border: 1px solid color-mix(in srgb, var(--brand-primary) 25%, var(--border-subtle)); color: var(--text-main); line-height: 1.55; font-size: 14px; }
+.ws-tip > mat-icon { flex: 0 0 auto; color: var(--brand-primary); }
+.ws-tip h4 { margin: 0 0 6px; font-size: 1rem; }
+.ws-tip ol, .ws-tip ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.ws-tip .ws-tip-close { margin-left: auto; align-self: flex-start; background: none; border: 0; color: var(--text-muted); cursor: pointer; font: inherit; text-decoration: underline; }
+
+.ws-empty { padding: 32px 16px; text-align: center; color: var(--text-muted); display: grid; gap: 12px; justify-items: center; }
+.ws-empty mat-icon { width: 40px; height: 40px; font-size: 40px; color: var(--text-muted); }
+.ws-note { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.55; }
+
+@media (max-width: 640px) {
+  .ws-head-actions { width: 100%; }
+  .ws-head-actions > * { flex: 1 1 auto; }
+  .ws-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+}

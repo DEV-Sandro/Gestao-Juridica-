@@ -11,12 +11,13 @@
       </button>
 
       <nav id="site-navigation" class="site-nav" [class.is-open]="menuAberto" aria-label="Navegação principal">
+        <a href="#como-funciona" (click)="fecharMenu()">Como funciona</a>
         <a href="#funcionalidades" (click)="fecharMenu()">Funcionalidades</a>
-        <a href="#sobre" (click)="fecharMenu()">Sobre</a>
         <a routerLink="/ajuda" (click)="fecharMenu()">Ajuda</a>
-        <a href="#assinatura" (click)="fecharMenu()">Assinatura</a>
-        <a href="#contato" (click)="fecharMenu()">Contato</a>
-        <a class="nav-login" routerLink="/login" (click)="fecharMenu()">Entrar no sistema <mat-icon aria-hidden="true">arrow_forward</mat-icon></a>
+        <a href="#assinatura" (click)="fecharMenu()">Planos</a>
+        <a href="#duvidas" (click)="fecharMenu()">Dúvidas</a>
+        <a class="nav-entrar" routerLink="/login" (click)="fecharMenu()">Entrar</a>
+        <a class="nav-login" routerLink="/contratar" (click)="fecharMenu()">Testar grátis <mat-icon aria-hidden="true">arrow_forward</mat-icon></a>
       </nav>
     </div>
   </header>
@@ -24,14 +25,16 @@
   <main>
     <section class="hero site-container" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <span class="eyebrow"><span class="eyebrow-dot"></span> Gestão jurídica para o dia a dia</span>
-        <h1 id="hero-title">Mais clareza para cuidar dos seus <em>processos e clientes.</em></h1>
-        <p>Organize prazos, audiências, documentos, horas e financeiro em um lugar simples de usar. Você vê o que precisa fazer e encontra os detalhes quando precisa.</p>
+        <span class="eyebrow"><span class="eyebrow-dot"></span> Para advogados e escritórios</span>
+        <h1 id="hero-title">Nunca mais perca <em>um prazo.</em></h1>
+        <p>O JustaPro mostra, logo ao abrir, o que está atrasado e o que vence primeiro. Prazos, audiências, clientes e honorários em um só lugar, simples de usar.</p>
         <div class="hero-actions">
-          <a class="button-primary" routerLink="/login">Acessar o JustaPro <mat-icon aria-hidden="true">arrow_forward</mat-icon></a>
-          <a class="button-secondary" href="#funcionalidades">Conhecer funcionalidades</a>
+          <a class="button-primary button-large" routerLink="/contratar">Testar {{ diasTeste }} dias grátis <mat-icon aria-hidden="true">arrow_forward</mat-icon></a>
+          <a class="button-secondary" routerLink="/login">Já tenho conta</a>
         </div>
-        <div class="hero-note"><mat-icon aria-hidden="true">verified_user</mat-icon> Acesso por conta autorizada pelo escritório</div>
+        <ul class="trust-row" aria-label="Garantias do teste">
+          @for (item of confianca; track item.texto) { <li><mat-icon aria-hidden="true">{{ item.icone }}</mat-icon>{{ item.texto }}</li> }
+        </ul>
       </div>
 
       <div class="product-preview" aria-label="Exemplo ilustrativo das áreas do sistema">
@@ -45,10 +48,10 @@
 
           @if (visaoAtiva === 'processos') {
             <div class="preview-panel">
-              <div class="panel-heading"><div><small>ORGANIZAÇÃO</small><strong>Processos sob controle</strong></div><span class="panel-badge">Visão geral</span></div>
-              <div class="preview-row"><span class="row-icon blue"><mat-icon aria-hidden="true">description</mat-icon></span><span><strong>Acompanhe cada etapa</strong><small>Cliente, compromisso e prazo em um só lugar</small></span><mat-icon aria-hidden="true">chevron_right</mat-icon></div>
-              <div class="preview-row"><span class="row-icon amber"><mat-icon aria-hidden="true">schedule</mat-icon></span><span><strong>Priorize o que vence primeiro</strong><small>Identifique o próximo compromisso com clareza</small></span><mat-icon aria-hidden="true">chevron_right</mat-icon></div>
-              <div class="preview-row"><span class="row-icon green"><mat-icon aria-hidden="true">person_outline</mat-icon></span><span><strong>Dados do cliente à mão</strong><small>Cadastro e documentos conectados ao trabalho</small></span><mat-icon aria-hidden="true">chevron_right</mat-icon></div>
+              <div class="panel-heading"><div><small>PAINEL DO DIA</small><strong>O que precisa de atenção</strong></div><span class="panel-badge">Exemplo</span></div>
+              <div class="preview-row"><span class="row-icon red"><mat-icon aria-hidden="true">error_outline</mat-icon></span><span><strong>1 prazo atrasado</strong><small>Manifestação · venceu há 2 dias</small></span><mat-icon aria-hidden="true">chevron_right</mat-icon></div>
+              <div class="preview-row"><span class="row-icon amber"><mat-icon aria-hidden="true">schedule</mat-icon></span><span><strong>2 vencem esta semana</strong><small>Audiência na quinta · recurso na sexta</small></span><mat-icon aria-hidden="true">chevron_right</mat-icon></div>
+              <div class="preview-row"><span class="row-icon green"><mat-icon aria-hidden="true">check_circle</mat-icon></span><span><strong>Todo o resto em dia</strong><small>Você sabe o que vem depois, sem procurar</small></span><mat-icon aria-hidden="true">chevron_right</mat-icon></div>
             </div>
           } @else if (visaoAtiva === 'agenda') {
             <div class="preview-panel">
@@ -69,49 +72,103 @@
       </div>
     </section>
 
-    <section id="funcionalidades" class="features-section">
+    <section class="pain-section" aria-labelledby="pain-title">
       <div class="site-container">
-        <div class="section-heading"><span class="section-kicker">FUNCIONALIDADES</span><h2>O essencial do escritório, sem complicar sua rotina.</h2><p>Áreas bem definidas, tarefas claras e acesso rápido ao que importa.</p></div>
-        <div class="feature-grid">
-          <article class="feature-card"><span class="feature-icon"><mat-icon aria-hidden="true">folder_open</mat-icon></span><h3>Processos e clientes</h3><p>Organize processos, partes e dados de contato. O endereço pode ser preenchido pelo CEP e o cadastro aceita CPF ou CNPJ.</p></article>
-          <article class="feature-card"><span class="feature-icon"><mat-icon aria-hidden="true">event_available</mat-icon></span><h3>Agenda por tipo</h3><p>Filtre prazos, audiências, outros compromissos e vencimentos financeiros para enxergar sua semana com clareza.</p></article>
-          <article class="feature-card"><span class="feature-icon"><mat-icon aria-hidden="true">account_balance_wallet</mat-icon></span><h3>Financeiro e horas</h3><p>Registre receitas, despesas e tempo de trabalho. Analise custos e resultados associados a cada processo.</p></article>
-          <article class="feature-card"><span class="feature-icon"><mat-icon aria-hidden="true">article</mat-icon></span><h3>Documentos</h3><p>Use modelos prontos ou inclua os DOCX do escritório para a equipe. Revise o arquivo gerado antes de usar.</p></article>
-          <article class="feature-card"><span class="feature-icon"><mat-icon aria-hidden="true">calculate</mat-icon></span><h3>Calculadoras e OAB</h3><p>Simule prazos em dias úteis e honorários, consulte a tabela da OAB e confira as premissas antes de usar os resultados.</p></article>
+        <div class="section-heading"><span class="section-kicker">O QUE TIRA O SONO</span><h2 id="pain-title">A rotina jurídica não perdoa descuido.</h2><p>O JustaPro foi pensado para os três problemas que mais custam caro a um escritório.</p></div>
+        <div class="pain-grid">
+          @for (dor of dores; track dor.titulo) {
+            <article class="pain-card"><span class="pain-icon"><mat-icon aria-hidden="true">{{ dor.icone }}</mat-icon></span><h3>{{ dor.titulo }}</h3><p>{{ dor.texto }}</p></article>
+          }
         </div>
       </div>
     </section>
 
-    <section id="sobre" class="about-section site-container">
-      <div class="about-emblem"><img src="assets/justapro-mark.svg" alt="" /><span>JustaPro</span></div>
-      <div class="about-copy"><span class="section-kicker">SOBRE O SISTEMA</span><h2>Feito para acompanhar o trabalho jurídico de perto.</h2><p>O JustaPro reúne a operação do escritório em uma navegação direta: veja as prioridades no painel, abra os processos, consulte a agenda e acompanhe o financeiro. A interface tem modos claro e escuro e se adapta ao celular.</p><a routerLink="/login" class="text-link">Já tem acesso? Entre no sistema <mat-icon aria-hidden="true">arrow_forward</mat-icon></a></div>
+    <section id="como-funciona" class="steps-section" aria-labelledby="steps-title">
+      <div class="site-container">
+        <div class="section-heading"><span class="section-kicker">COMO FUNCIONA</span><h2 id="steps-title">Comece em 3 passos simples.</h2><p>Sem instalação e sem treinamento longo. Se você usa e-mail, consegue usar o JustaPro.</p></div>
+        <ol class="steps-list">
+          @for (passo of passos; track passo.n) {
+            <li><span class="step-number" aria-hidden="true">{{ passo.n }}</span><div><h3>{{ passo.titulo }}</h3><p>{{ passo.texto }}</p></div></li>
+          }
+        </ol>
+        <div class="steps-cta"><a class="button-primary button-large" routerLink="/contratar">Começar agora, é grátis por {{ diasTeste }} dias <mat-icon aria-hidden="true">arrow_forward</mat-icon></a></div>
+      </div>
+    </section>
+
+    <section id="funcionalidades" class="features-section">
+      <div class="site-container">
+        <div class="section-heading"><span class="section-kicker">FUNCIONALIDADES</span><h2>Tudo o que o escritório usa, no mesmo lugar.</h2><p>Cada área responde a uma pergunta do seu dia.</p></div>
+        <div class="feature-grid">
+          <article class="feature-card"><span class="feature-icon"><mat-icon aria-hidden="true">folder_open</mat-icon></span><h3>Quais são meus processos?</h3><p>Organize processos, partes e dados de contato. O endereço pode ser preenchido pelo CEP e o cadastro aceita CPF ou CNPJ.</p></article>
+          <article class="feature-card"><span class="feature-icon"><mat-icon aria-hidden="true">event_available</mat-icon></span><h3>O que vence primeiro?</h3><p>Filtre prazos, audiências, outros compromissos e vencimentos financeiros para enxergar sua semana com clareza.</p></article>
+          <article class="feature-card"><span class="feature-icon"><mat-icon aria-hidden="true">account_balance_wallet</mat-icon></span><h3>Quanto estou ganhando?</h3><p>Registre receitas, despesas e tempo de trabalho. Analise custos e resultados associados a cada processo.</p></article>
+          <article class="feature-card"><span class="feature-icon"><mat-icon aria-hidden="true">article</mat-icon></span><h3>Preciso de um documento</h3><p>Crie e edite procurações, contratos e petições no próprio sistema, e baixe em Word. Revise o texto antes de usar.</p></article>
+          <article class="feature-card"><span class="feature-icon"><mat-icon aria-hidden="true">calculate</mat-icon></span><h3>Consulta rápida</h3><p>Calcule prazos e honorários, veja a tabela de honorários da OAB do seu estado e leia as principais leis sem sair do sistema.</p></article>
+        </div>
+      </div>
     </section>
 
     <section id="assinatura" class="commercial-section" aria-labelledby="pricing-title">
       <div class="site-container">
-        <div class="section-heading pricing-heading"><span class="section-kicker">PLANOS PARA O ESCRITÓRIO</span><h2 id="pricing-title">Escolha o ritmo que combina com seu escritório.</h2><p>Os valores abaixo são por escritório. Veja o custo completo de cada opção antes de decidir.</p></div>
-        <div class="pricing-grid">
-          <article class="plan-card" aria-labelledby="monthly-title">
-            <div class="plan-heading"><span class="plan-icon"><mat-icon aria-hidden="true">calendar_month</mat-icon></span><div><span class="plan-eyebrow">Flexibilidade</span><h3 id="monthly-title">Mensal</h3></div></div>
-            <p class="plan-intro">Uma forma de começar com investimento inicial menor.</p>
-            <div class="price-block"><span class="price-label">Primeiro mês de novos assinantes</span><strong>R$ 79,99</strong><span class="price-suffix">no primeiro mês</span></div>
-            <div class="plan-renewal"><mat-icon aria-hidden="true">info</mat-icon><span>Depois, <strong>R$ 189,99 por mês</strong>.</span></div>
-            <ul class="plan-features"><li><mat-icon aria-hidden="true">check_circle</mat-icon> Processos, clientes e agenda</li><li><mat-icon aria-hidden="true">check_circle</mat-icon> Financeiro e controle de horas</li><li><mat-icon aria-hidden="true">check_circle</mat-icon> Uso no computador e no celular</li></ul>
-          </article>
-          <article class="plan-card plan-card-featured" aria-labelledby="annual-title">
-            <span class="plan-highlight">Economia no ano</span>
-            <div class="plan-heading"><span class="plan-icon"><mat-icon aria-hidden="true">savings</mat-icon></span><div><span class="plan-eyebrow">Para planejar o ano</span><h3 id="annual-title">Anual</h3></div></div>
-            <p class="plan-intro">O menor custo mensal equivalente para manter a rotina organizada.</p>
-            <div class="price-block"><span class="price-label">Equivalente mensal</span><strong>R$ 151,99<span class="price-unit">/mês</span></strong><span class="price-suffix">R$ 1.823,88 em uma parcela anual</span></div>
-            <div class="plan-renewal"><mat-icon aria-hidden="true">verified</mat-icon><span>Economize <strong>R$ 456,00 no ano</strong> em comparação a 12 meses pelo preço mensal regular.</span></div>
-            <ul class="plan-features"><li><mat-icon aria-hidden="true">check_circle</mat-icon> Processos, clientes e agenda</li><li><mat-icon aria-hidden="true">check_circle</mat-icon> Financeiro e controle de horas</li><li><mat-icon aria-hidden="true">check_circle</mat-icon> Uso no computador e no celular</li></ul>
-          </article>
+        <div class="section-heading pricing-heading"><span class="section-kicker">PLANOS</span><h2 id="pricing-title">Escolha pelo tamanho da sua equipe.</h2><p>Todos os planos têm tudo incluído. A diferença é só o número de usuários. Comece pelo teste de {{ diasTeste }} dias: o cartão só é validado, nada é cobrado no período e você cancela com um clique.</p></div>
+
+        <div class="cycle-toggle" role="radiogroup" aria-label="Ciclo de cobrança">
+          <button type="button" role="radio" [attr.aria-checked]="ciclo === 'MENSAL'" [class.active]="ciclo === 'MENSAL'" (click)="ciclo = 'MENSAL'">Mensal</button>
+          <button type="button" role="radio" [attr.aria-checked]="ciclo === 'ANUAL'" [class.active]="ciclo === 'ANUAL'" (click)="ciclo = 'ANUAL'">Anual <em>pague menos</em></button>
         </div>
-        <p class="pricing-disclaimer"><mat-icon aria-hidden="true">info</mat-icon><span>Preços informativos por escritório. A contratação e o pagamento ainda não estão disponíveis pelo site. A promoção mensal vale apenas para o primeiro mês de novos assinantes; a partir do segundo, aplica-se R$ 189,99/mês.</span></p>
-        <div id="contato" class="commercial-contact"><div><span class="section-kicker">CONTATO</span><h2>Precisa de ajuda para conhecer o sistema?</h2><p>O canal comercial será publicado aqui em breve. Se você já tem acesso pelo seu escritório, entre no sistema ou consulte a Central de Ajuda.</p></div><div class="contact-actions"><a class="button-secondary" routerLink="/ajuda">Central de Ajuda</a><a class="button-primary" routerLink="/login">Entrar no sistema <mat-icon aria-hidden="true">arrow_forward</mat-icon></a></div></div>
+
+        <div class="pricing-grid pricing-grid-4">
+          @for (plano of planos; track plano.id) {
+            <article class="plan-card" [class.plan-card-featured]="plano.destaque" [attr.aria-labelledby]="'plano-' + plano.id">
+              @if (plano.destaque) { <span class="plan-highlight">Recomendado para escritórios pequenos</span> }
+              <div class="plan-heading"><div><span class="plan-eyebrow">{{ plano.publico }}</span><h3 [id]="'plano-' + plano.id">{{ plano.nome }}</h3></div></div>
+              <p class="plan-users"><mat-icon aria-hidden="true">groups</mat-icon> {{ plano.usuarios }}</p>
+              @if (plano.mensal != null) {
+                <div class="price-block">
+                  @if (ciclo === 'ANUAL') { <strong>{{ equivalenteMensal(plano) | currency: 'BRL' }}<span class="price-unit">/mês</span></strong>
+                    <span class="price-suffix">cobrado {{ precoExibido(plano) | currency: 'BRL' }} por ano</span> }
+                  @else { <strong>{{ precoExibido(plano) | currency: 'BRL' }}<span class="price-unit">/mês</span></strong>
+                    <span class="price-suffix">cobrança mensal, cancele quando quiser</span> }
+                  <span class="price-day">≈ {{ precoPorDia(plano) | currency: 'BRL' }} por dia@if (precoPorUsuarioMes(plano) != null) { · {{ precoPorUsuarioMes(plano) | currency: 'BRL' }} por usuário/mês }</span>
+                </div>
+                @if (ciclo === 'ANUAL') {
+                  <div class="plan-renewal"><mat-icon aria-hidden="true">verified</mat-icon><span>Economize <strong>{{ economiaNoAno(plano) | currency: 'BRL' }}</strong> no ano.</span></div>
+                } @else {
+                  <div class="plan-renewal"><mat-icon aria-hidden="true">info</mat-icon><span>No plano anual o mês sai mais barato. Veja o botão “Anual” acima.</span></div>
+                }
+                <a class="plan-cta" [class.button-primary]="plano.destaque" [class.button-secondary]="!plano.destaque" [routerLink]="['/contratar']" [queryParams]="{ plano: plano.id }">Testar {{ diasTeste }} dias grátis</a>
+              } @else {
+                <div class="price-block"><strong>Sob consulta</strong><span class="price-suffix">R$ 25 por usuário extra a partir do 16º</span></div>
+                <div class="plan-renewal"><mat-icon aria-hidden="true">support_agent</mat-icon><span>Fale com a gente para montar um plano para a sua equipe.</span></div>
+                <a class="button-secondary plan-cta" routerLink="/ajuda">Falar com o suporte</a>
+              }
+              <ul class="plan-features"><li><mat-icon aria-hidden="true">check_circle</mat-icon> Processos, prazos e agenda</li><li><mat-icon aria-hidden="true">check_circle</mat-icon> Documentos e modelos</li><li><mat-icon aria-hidden="true">check_circle</mat-icon> Financeiro e horas</li><li><mat-icon aria-hidden="true">check_circle</mat-icon> Portal de pagamentos do cliente</li></ul>
+            </article>
+          }
+        </div>
+        <p class="pricing-disclaimer"><mat-icon aria-hidden="true">info</mat-icon><span>Valores por escritório, em reais. O teste grátis dura {{ diasTeste }} dias e não pede cartão; ao fim dele, o acesso é pausado até a contratação de um plano. O pagamento é processado pelo Asaas. Veja a <a routerLink="/politica-de-reembolso">política de reembolso</a> e os <a routerLink="/termos-de-servico">Termos de Serviço</a>.</span></p>
+      </div>
+    </section>
+
+    <section id="duvidas" class="faq-section" aria-labelledby="faq-title">
+      <div class="site-container faq-inner">
+        <div class="section-heading"><span class="section-kicker">DÚVIDAS FREQUENTES</span><h2 id="faq-title">Antes de testar, talvez você queira saber…</h2></div>
+        <div class="faq-list">
+          @for (item of perguntas; track item.p) {
+            <details><summary>{{ item.p }}</summary><p>{{ item.r }}</p></details>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section id="contato" class="final-cta" aria-labelledby="final-title">
+      <div class="site-container final-inner">
+        <h2 id="final-title">O próximo prazo já está correndo.</h2>
+        <p>Cadastre seus processos hoje e deixe o sistema avisar o que vence primeiro. São {{ diasTeste }} dias para testar sem pagar nada, e você cancela com um clique quando quiser.</p>
+        <div class="contact-actions"><a class="button-primary button-large inverted" routerLink="/contratar">Testar {{ diasTeste }} dias grátis <mat-icon aria-hidden="true">arrow_forward</mat-icon></a><a class="button-secondary" routerLink="/ajuda">Central de Ajuda</a></div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer"><div class="site-container footer-inner"><a class="brand" routerLink="/" aria-label="JustaPro, página inicial"><img src="assets/justapro-mark.svg" alt="" width="30" height="34" /><span>Justa<span>Pro</span></span></a><div class="footer-links"><a routerLink="/ajuda">Ajuda</a><a routerLink="/politica-de-privacidade">Privacidade</a><a routerLink="/termos-de-servico">Termos</a><a routerLink="/aviso-de-cookies">Cookies</a><a routerLink="/politica-de-reembolso">Reembolso</a><a href="#sobre">Sobre</a><a href="#contato">Contato</a></div><button type="button" class="theme-toggle" (click)="alternarTema()" [attr.aria-label]="temaAtual === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'"><mat-icon aria-hidden="true">{{ temaAtual === 'light' ? 'dark_mode' : 'light_mode' }}</mat-icon><span>{{ temaAtual === 'light' ? 'Modo escuro' : 'Modo claro' }}</span></button></div></footer>
+  <footer class="site-footer"><div class="site-container footer-inner"><a class="brand" routerLink="/" aria-label="JustaPro, página inicial"><img src="assets/justapro-mark.svg" alt="" width="30" height="34" /><span>Justa<span>Pro</span></span></a><div class="footer-links"><a routerLink="/ajuda">Ajuda</a><a routerLink="/politica-de-privacidade">Privacidade</a><a routerLink="/termos-de-servico">Termos</a><a routerLink="/aviso-de-cookies">Cookies</a><a routerLink="/politica-de-reembolso">Reembolso</a><a href="#como-funciona">Como funciona</a><a href="#contato">Contato</a></div><button type="button" class="theme-toggle" (click)="alternarTema()" [attr.aria-label]="temaAtual === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'"><mat-icon aria-hidden="true">{{ temaAtual === 'light' ? 'dark_mode' : 'light_mode' }}</mat-icon><span>{{ temaAtual === 'light' ? 'Modo escuro' : 'Modo claro' }}</span></button></div></footer>
 </div>

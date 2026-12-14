@@ -1,13 +1,13 @@
-import { ApplicationConfig, provideZoneChangeDetection, inject } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { ApplicationConfig, provideZoneChangeDetection, inject, Injector } from '@angular/core';
+import { provideRouter, withInMemoryScrolling, Router } from '@angular/router';
 import {
   provideHttpClient,
   withInterceptors,
   HttpInterceptorFn
 } from '@angular/common/http';
 
-import { from } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { from, throwError } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 
 // Firebase
 import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
@@ -25,11 +25,23 @@ const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
   const auth = inject(Auth);
+  const injector = inject(Injector);
+
+  // Assinatura vencida/suspensa: leva quem administra para a tela de plano; os demais veem o aviso.
+  const tratar402 = (erro: any) => {
+    if (erro?.status === 402 && erro?.error?.codigo === 'ASSINATURA_INATIVA') {
+      const router = injector.get(Router);
+      if (!router.url.startsWith('/assinatura') && !router.url.startsWith('/cliente')) {
+        router.navigate(['/assinatura']);
+      }
+    }
+    return throwError(() => erro);
+  };
 
   return from(auth.currentUser?.getIdToken() ?? Promise.resolve(null)).pipe(
     switchMap((token) => {
       if (!token) {
-        return next(req);
+        return next(req).pipe(catchError(tratar402));
       }
 
       const clonedReq = req.clone({
@@ -38,7 +50,7 @@ const authInterceptor: HttpInterceptorFn = (req, next) => {
         }
       });
 
-      return next(clonedReq);
+      return next(clonedReq).pipe(catchError(tratar402));
     })
   );
 };

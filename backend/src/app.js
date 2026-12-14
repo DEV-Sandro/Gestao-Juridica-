@@ -12,11 +12,20 @@ const authRoutes = require('./routes/auth.routes');
 const clienteRoutes = require('./routes/cliente.routes');
 const conviteRoutes = require('./routes/convite.routes');
 const honorarioRoutes = require('./routes/honorario.routes');
+const legislacaoRoutes = require('./routes/legislacao.routes');
 const usuarioRoutes = require('./routes/usuario.routes');
 const lancamentoRoutes = require('./routes/lancamento.routes');
 const apontamentoRoutes = require('./routes/apontamento.routes');
+const assistenteRoutes = require('./routes/assistente.routes');
 const suporteRoutes = require('./routes/suporte.routes');
 const modelosRoutes = require('./routes/modelos.routes');
+const documentosRoutes = require('./routes/documentos.routes');
+const publicoRoutes = require('./routes/publico.routes');
+const assinaturaRoutes = require('./routes/assinatura.routes');
+const webhookRoutes = require('./routes/webhook.routes');
+const plataformaRoutes = require('./routes/plataforma.routes');
+const portalRoutes = require('./routes/portal.routes');
+const escritorioRoutes = require('./routes/escritorio.routes');
 const { notFoundMiddleware, errorMiddleware } = require('./middlewares/error.middleware');
 
 const app = express();
@@ -137,7 +146,36 @@ const limiteConvite = rateLimit({
   message: { mensagem: 'Limite de convites por hora atingido.' }
 });
 
+// Compra publica e "esqueci minha senha": poucas tentativas por IP (evita spam de e-mail e cadastros falsos).
+// Com cartao, cada tentativa valida um cartao no Asaas: limite baixo evita uso do formulario para testar cartoes roubados.
+const limiteContratacao = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 6,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { mensagem: 'Muitas tentativas. Tente novamente mais tarde.' }
+});
+
+const limiteSenha = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { mensagem: 'Muitas tentativas. Tente novamente mais tarde.' }
+});
+
+// Leitor de legislação: baixa/limpa textos grandes, então tem teto próprio por IP.
+const limiteLegislacao = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { mensagem: 'Muitas consultas de legislação. Aguarde alguns minutos.' }
+});
+
 app.use('/api/', limiteGlobal);
+app.use('/api/contratacao', limiteContratacao);
+app.use('/api/auth/esqueci-senha', limiteSenha);
 app.use('/api/login-seguro', limiteLogin);
 app.use('/api/equipe/convidar', limiteConvite);
 
@@ -150,11 +188,6 @@ app.get('/', (req, res) => {
   });
 });
 
-app.get('/teste-back', (req, res) => {
-  console.log('🔥 BATEU NO BACKEND');
-  res.json({ ok: true });
-});
-
 app.get('/healthz', (req, res) => {
   res.status(200).json({ ok: true });
 });
@@ -162,17 +195,30 @@ app.get('/healthz', (req, res) => {
 // ============================================================
 // ROTAS API
 // ============================================================
+app.use('/api', publicoRoutes);
+app.use('/api', webhookRoutes);
 app.use('/api', authRoutes);
 app.use('/api', conviteRoutes);
+// Rotas com prefixo proprio ficam antes das listas de roles ADMIN/ADVOGADO, para o perfil CLIENT alcancar o portal e o suporte.
+app.use('/api/assinatura', assinaturaRoutes);
+app.use('/api/escritorio', escritorioRoutes);
+app.use('/api/plataforma', plataformaRoutes);
+app.use('/api/portal', portalRoutes);
+app.use('/api/suporte', suporteRoutes);
 app.use('/api', usuarioRoutes);
 app.use('/api', clienteRoutes);
 app.use('/api', honorarioRoutes);
 app.use('/api', lancamentoRoutes);
 app.use('/api', apontamentoRoutes);
-app.use('/api/suporte', suporteRoutes);
+app.use('/api/assistente', assistenteRoutes);
 app.use('/api/modelos', modelosRoutes);
+app.use('/api/documentos', documentosRoutes);
+app.use('/api/legislacao', limiteLegislacao, legislacaoRoutes);
 app.use('/api/processos', processoRoutes);
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// Documentacao interativa da API fica desligada em producao (ENABLE_DOCS=true para ligar).
+if (process.env.ENABLE_DOCS === 'true' || process.env.NODE_ENV !== 'production') {
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+}
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

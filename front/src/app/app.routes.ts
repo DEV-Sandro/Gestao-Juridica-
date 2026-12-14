@@ -8,12 +8,24 @@ import { ModuloClienteComponent } from './modulo-cliente/modulo-cliente';
 import { AcceptInviteComponent } from './features/invite/accept-invite.component';
 import { PoliticaPrivacidadeComponent } from './politica-privacidade/politica-privacidade';
 import { InformacoesLegaisComponent } from './informacoes-legais/informacoes-legais';
-import { authGuard, roleGuard } from './guards/role.guard';
+import { authGuard, platformGuard, roleGuard } from './guards/role.guard';
 
 export const routes: Routes = [
   { path: '', component: ApresentacaoComponent, pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'convite/aceitar', component: AcceptInviteComponent },
+  {
+    path: 'contratar',
+    loadComponent: () => import('./features/contratar/contratar.component').then((m) => m.ContratarComponent)
+  },
+  {
+    path: 'esqueci-senha',
+    loadComponent: () => import('./features/senha/esqueci-senha.component').then((m) => m.EsqueciSenhaComponent)
+  },
+  {
+    path: 'redefinir-senha',
+    loadComponent: () => import('./features/senha/redefinir-senha.component').then((m) => m.RedefinirSenhaComponent)
+  },
   { path: 'ajuda', component: AjudaComponent },
   { path: 'politica-de-privacidade', component: PoliticaPrivacidadeComponent },
   { path: 'termos-de-servico', component: InformacoesLegaisComponent, data: { documento: 'termos' } },
@@ -27,9 +39,21 @@ export const routes: Routes = [
 
   // Rotas da Jornada
   { path: 'advogado', redirectTo: 'advogado/dashboard', pathMatch: 'full' },
-  { path: 'advogado/:secao', component: ModuloAdvogadoComponent, canActivate: [authGuard] },
-  { path: 'cliente', component: ModuloClienteComponent, canActivate: [authGuard] },
-  { path: 'processo/:id', component: DetalhesProcessoComponent, canActivate: [authGuard] },
+  { path: 'advogado/:secao', component: ModuloAdvogadoComponent, canActivate: [roleGuard('ADMIN', 'ADVOGADO')] },
+  { path: 'cliente', component: ModuloClienteComponent, canActivate: [roleGuard('CLIENT')] },
+  { path: 'processo/:id', component: DetalhesProcessoComponent, canActivate: [roleGuard('ADMIN', 'ADVOGADO')] },
+
+  // Assinatura do escritório e painel de quem administra a plataforma
+  {
+    path: 'assinatura',
+    canActivate: [roleGuard('ADMIN', 'ADVOGADO')],
+    loadComponent: () => import('./features/assinatura/assinatura.component').then((m) => m.AssinaturaComponent)
+  },
+  {
+    path: 'plataforma',
+    canActivate: [platformGuard],
+    loadComponent: () => import('./features/plataforma/plataforma.component').then((m) => m.PlataformaComponent)
+  },
 
   // Perfil & Equipe (lazy loading)
   {

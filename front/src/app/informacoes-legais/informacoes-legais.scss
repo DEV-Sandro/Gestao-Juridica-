@@ -1,9 +1,6 @@
 :host { display: block; }
 .legal-page { min-height: 100dvh; background: var(--bg-app); }
-.legal-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1120px; margin: auto; padding: 16px 24px; }
-.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--text-main); font-size: 19px; font-weight: 800; text-decoration: none; }
-.legal-header button { min-height: 44px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: 9px; color: var(--brand-primary); background: var(--bg-surface); cursor: pointer; font-weight: 700; }
-.legal-main { display: grid; grid-template-columns: 220px minmax(0, 780px); gap: 30px; max-width: 1120px; margin: auto; padding: 24px 24px 60px; }
+.legal-main { display: grid; grid-template-columns: 220px minmax(0, 780px); gap: 30px; max-width: 1208px; margin: auto; padding: 32px 24px 60px; }
 .legal-nav { display: flex; flex-direction: column; gap: 6px; align-self: start; position: sticky; top: 20px; }
 .legal-nav a { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; color: var(--text-main); text-decoration: none; border-radius: 9px; font-weight: 650; }
 .legal-nav a:hover, .legal-nav a[aria-current='page'] { background: var(--surface-strong); color: var(--brand-primary); }

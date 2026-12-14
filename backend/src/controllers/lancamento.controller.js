@@ -1,4 +1,5 @@
 const lancamentoService = require('../services/lancamento.service');
+const rentabilidadeService = require('../services/rentabilidade.service');
 
 async function listar(req, res, next) {
   try {
@@ -13,6 +14,14 @@ async function resumo(req, res, next) {
   try {
     const resultado = await lancamentoService.resumoFinanceiro(req.user, req.query.referencia);
     res.json(resultado);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function rentabilidade(req, res, next) {
+  try {
+    res.json(await rentabilidadeService.obterRentabilidade(req.query, req.user));
   } catch (err) {
     next(err);
   }
@@ -48,6 +57,7 @@ async function deletar(req, res, next) {
 module.exports = {
   listar,
   resumo,
+  rentabilidade,
   criar,
   atualizar,
   deletar

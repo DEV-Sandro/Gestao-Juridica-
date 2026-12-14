@@ -1,4 +1,5 @@
 const { db } = require('../config/firebase');
+const { HONORARIOS_OAB_PADRAO } = require('../data/honorarios-oab-padrao');
 
 function normalizarLinksHonorarios(dados = {}) {
   return Object.keys(dados)
@@ -7,7 +8,7 @@ function normalizarLinksHonorarios(dados = {}) {
       const estado = String(chave || '').trim().toUpperCase();
       const link = typeof dados[chave] === 'string' ? dados[chave].trim() : '';
 
-      if (!estado || estado.length !== 2 || !link) {
+      if (!estado || estado.length !== 2 || !/^https:\/\//i.test(link)) {
         return acc;
       }
 
@@ -16,22 +17,28 @@ function normalizarLinksHonorarios(dados = {}) {
     }, {});
 }
 
+// Padrão embutido (27 UFs) + o que o admin da plataforma configurou no Firestore (tem prioridade).
 async function listarLinksHonorarios() {
-  const doc = await db.collection('configuracoes').doc('honorarios').get();
+  let configurados = {};
 
-  if (!doc.exists) {
-    return { PR: 'https://tabela.oabpr.org.br/' };
+  try {
+    const doc = await db.collection('configuracoes').doc('honorarios').get();
+    if (doc.exists) {
+      const dados = doc.data() || {};
+      const origemLinks =
+        dados.linksOAB && typeof dados.linksOAB === 'object' && !Array.isArray(dados.linksOAB)
+          ? dados.linksOAB
+          : dados;
+      configurados = normalizarLinksHonorarios(origemLinks);
+    }
+  } catch (erro) {
+    console.warn('[honorarios] Falha ao ler configuração; usando links padrão:', erro.message);
   }
 
-  const dados = doc.data() || {};
-  const origemLinks =
-    dados.linksOAB && typeof dados.linksOAB === 'object' && !Array.isArray(dados.linksOAB)
-      ? dados.linksOAB
-      : dados;
-
-  return { ...normalizarLinksHonorarios(origemLinks), PR: 'https://tabela.oabpr.org.br/' };
+  return normalizarLinksHonorarios({ ...HONORARIOS_OAB_PADRAO, ...configurados });
 }
 
 module.exports = {
-  listarLinksHonorarios
+  listarLinksHonorarios,
+  normalizarLinksHonorarios
 };

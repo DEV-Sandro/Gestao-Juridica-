@@ -1,0 +1,24 @@
+.info { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--surface-soft);
+  span { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+  strong { font-size: 1.05rem; } }
+.nota { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.5; a { color: var(--brand-primary); font-weight: 700; } }
+.destaque { border-color: var(--brand-primary); }
+.titulo-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.alternador { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-strong);
+  button { border: 0; background: transparent; padding: 8px 16px; border-radius: 999px; font: inherit; font-weight: 700; color: var(--text-muted); cursor: pointer; min-height: 40px;
+    em { font-style: normal; font-size: 11px; margin-left: 4px; color: var(--status-complete); }
+    &.ativo { background: var(--bg-surface); color: var(--text-main); box-shadow: var(--shadow-soft); } } }
+.planos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.plano { position: relative; display: grid; gap: 6px; align-content: start; padding: 16px; border: 2px solid var(--border-subtle); border-radius: 12px; background: var(--bg-surface); cursor: pointer;
+  input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  strong { font-size: 1.1rem; }
+  &.escolhido { border-color: var(--brand-primary); box-shadow: var(--focus-glow); }
+  &:focus-within { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+  &.indisponivel { cursor: default; background: var(--surface-soft); } }
+.plano-desc { color: var(--text-muted); font-size: 14px; }
+.plano-preco { font-size: 1.5rem; font-weight: 800; small { font-size: 13px; font-weight: 600; color: var(--text-muted); } }
+.plano-nota { font-size: 12px; color: var(--status-complete); font-weight: 700; }
+a.btn-premium { text-decoration: none; }
+
+.btn-sec { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-main); font: inherit; font-weight: 700; cursor: pointer;
+  &:hover:not(:disabled) { border-color: var(--brand-primary); color: var(--brand-primary); } &:disabled { opacity: .6; cursor: default; } &:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; } }

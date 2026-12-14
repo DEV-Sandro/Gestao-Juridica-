@@ -2,7 +2,7 @@ const usuarioService = require('../services/usuario.service');
 
 async function obterMeuPerfil(req, res, next) {
   try {
-    const perfil = await usuarioService.obterPerfil(req.user);
+    const perfil = await usuarioService.obterPerfilCompleto(req.user);
     res.json(perfil);
   } catch (err) {
     next(err);

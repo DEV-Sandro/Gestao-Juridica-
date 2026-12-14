@@ -5,6 +5,8 @@ import { saveAs } from 'file-saver';
 
 import { AppUser } from '../../../models/app-user.model';
 import { ClienteRecord } from '../../../models/client.model';
+import { docxParaHtml } from '../../../shared/docx-para-html';
+import { valorPorExtenso } from '../../../shared/valor-por-extenso';
 
 export interface DocumentTemplateSection {
   heading?: string;
@@ -32,8 +34,8 @@ export interface DocumentContextExtras {
 export const LEGAL_TEMPLATES: DocumentTemplateDefinition[] = [
   {
     id: 'procuracao',
-    title: 'Procuracao',
-    description: 'Modelo real do escritorio para representacao judicial do cliente.',
+    title: 'Procuração',
+    description: 'Dá ao advogado poderes para representar o cliente em juízo.',
     filePrefix: 'procuracao',
     assetPath: 'assets/document-templates/procuracao-template.docx',
     sections: [
@@ -57,8 +59,8 @@ export const LEGAL_TEMPLATES: DocumentTemplateDefinition[] = [
   },
   {
     id: 'honorarios',
-    title: 'Contrato de honorarios',
-    description: 'Contrato base do escritorio com objeto, valor e assinaturas.',
+    title: 'Contrato de honorários',
+    description: 'Contrato de prestação de serviços com objeto, valor e assinaturas.',
     filePrefix: 'contrato-honorarios',
     assetPath: 'assets/document-templates/contrato-honorarios-template.docx',
     sections: [
@@ -82,8 +84,8 @@ export const LEGAL_TEMPLATES: DocumentTemplateDefinition[] = [
   },
   {
     id: 'declaracao',
-    title: 'Declaracao de hipossuficiencia',
-    description: 'Versao editavel e enxuta da declaracao para o cliente principal do processo.',
+    title: 'Declaração de hipossuficiência',
+    description: 'Declaração simples para pedir justiça gratuita.',
     filePrefix: 'declaracao-hipossuficiencia',
     assetPath: 'assets/document-templates/declaracao-hipossuficiencia-template.docx',
     sections: [
@@ -111,6 +113,18 @@ export class DocumentGeneratorService {
     const blob = await this.generate(template, cliente, user, extras, sourceBuffer);
     const slugNome = this.slugify(cliente.nome || 'cliente');
     saveAs(blob, `${template.filePrefix}-${slugNome}.docx`);
+  }
+
+  /** Versão editável: o mesmo modelo, já preenchido, como HTML para o editor do sistema. */
+  async gerarHtml(
+    template: DocumentTemplateDefinition,
+    cliente: ClienteRecord | null,
+    user: AppUser,
+    extras: DocumentContextExtras,
+    sourceBuffer?: ArrayBuffer
+  ): Promise<string> {
+    const buffer = sourceBuffer || await this.loadTemplateBuffer(template.assetPath);
+    return docxParaHtml(buffer, this.buildPlaceholders(cliente ?? ({} as ClienteRecord), user, extras));
   }
 
   async generate(
@@ -201,7 +215,7 @@ export class DocumentGeneratorService {
       local_assinatura: this.docValue(extras.localAssinatura || cliente.cidade),
       data_extenso: this.formatarDataExtenso(new Date()),
       contrato_valor: this.docValue(extras.contratoValor),
-      contrato_valor_extenso: this.docValue(extras.contratoValorExtenso)
+      contrato_valor_extenso: this.docValue(extras.contratoValorExtenso || valorPorExtenso(extras.contratoValor))
     };
   }
 

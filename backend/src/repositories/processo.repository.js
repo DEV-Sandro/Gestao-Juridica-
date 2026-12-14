@@ -9,6 +9,12 @@ async function buscarTodos() {
   }));
 }
 
+async function buscarPorEscritorio(escritorioId) {
+  if (!escritorioId) return [];
+  const snapshot = await db.collection('processos').where('escritorioId', '==', escritorioId).get();
+  return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+}
+
 async function buscarPorId(id) {
   const doc = await db.collection('processos').doc(id).get();
 
@@ -39,6 +45,7 @@ async function deletarSoft(id, dados = {}) {
 
 module.exports = {
   buscarTodos,
+  buscarPorEscritorio,
   buscarPorId,
   criar,
   atualizar,
